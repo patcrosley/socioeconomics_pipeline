@@ -1,0 +1,5 @@
+templates:
+  - infra/aws/*.yaml
+
+regions:
+  - ap-southeast-1
