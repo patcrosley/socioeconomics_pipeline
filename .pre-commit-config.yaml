@@ -8,3 +8,9 @@ repos:
     rev: v1.61.0
     hooks:
       - id: cfn-lint-rc
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.0
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
