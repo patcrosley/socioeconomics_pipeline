@@ -1,0 +1,101 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Raw data bucket and IAM access for the socioeconomic pipeline
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: socio
+    AllowedPattern: "[a-z0-9-]+"
+    Description: Lowercase prefix used in resource names
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, prod]
+  SnowflakeIamUserArn:
+    Type: String
+    Default: "arn:aws:iam::381319006221:root"
+    Description: From DESC INTEGRATION (STORAGE_AWS_IAM_USER_ARN)
+  SnowflakeExternalId:
+    Type: String
+    Default: "placeholder"
+    Description: From DESC INTEGRATION (STORAGE_AWS_EXTERNAL_ID)
+
+Resources:
+  DataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "${ProjectName}-${Environment}-raw-${AWS::AccountId}-${AWS::Region}"
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+          - Id: AbortStaleUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+
+  SnowflakeReadRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Assumed by Snowflake storage integration to read raw files
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Ref SnowflakeIamUserArn
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref SnowflakeExternalId
+      Policies:
+        - PolicyName: ReadRawData
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion]
+                Resource: !Sub "${DataBucket.Arn}/*"
+              - Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !GetAtt DataBucket.Arn
+
+  ExtractorWritePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Write access to the raw landing prefixes only
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: [s3:PutObject]
+            Resource:
+              - !Sub "${DataBucket.Arn}/worldbank/*"
+              - !Sub "${DataBucket.Arn}/unhcr/*"
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !GetAtt DataBucket.Arn
+
+Outputs:
+  BucketName:
+    Value: !Ref DataBucket
+  SnowflakeReadRoleArn:
+    Description: Paste into CREATE STORAGE INTEGRATION as STORAGE_AWS_ROLE_ARN
+    Value: !GetAtt SnowflakeReadRole.Arn
+  ExtractorWritePolicyArn:
+    Value: !Ref ExtractorWritePolicy
