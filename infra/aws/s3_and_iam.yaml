@@ -13,11 +13,11 @@ Parameters:
     AllowedValues: [dev, prod]
   SnowflakeIamUserArn:
     Type: String
-    Default: "arn:aws:iam::381319006221:root"
+    Default: "arn:aws:iam::517820486705:user/ropl2000-s"
     Description: From DESC INTEGRATION (STORAGE_AWS_IAM_USER_ARN)
   SnowflakeExternalId:
     Type: String
-    Default: "placeholder"
+    Default: "IE82607_SFCRole=3_w34zKNfpDV78GGgbNSo/eikHRiU="
     Description: From DESC INTEGRATION (STORAGE_AWS_EXTERNAL_ID)
 
 Resources:
