@@ -11,4 +11,4 @@ STORAGE_ALLOWED_LOCATIONS = (
     's3://socio-dev-raw-381319006221-ap-southeast-1/unhcr'
 );
 
-GRANT USAGE ON socio_sf_s3 TO ROLE sysadmin;
+GRANT USAGE ON INTEGRATION socio_sf_s3 TO ROLE sysadmin;
