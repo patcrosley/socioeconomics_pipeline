@@ -1,6 +1,6 @@
 USE ROLE sysadmin;
 
-CREATE TABLE IF NOT EXISTS socio_dev.raw.worldbank_indicator_values (
+CREATE TABLE IF NOT EXISTS {{ db }}.raw.worldbank_indicator_values (
     payload variant,
     _source_file varchar,
     _source_row_number number,
@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS socio_dev.raw.worldbank_indicator_values (
     _loaded_at timestamp_ltz DEFAULT CURRENT_TIMESTAMP()
 );
 
-CREATE TABLE IF NOT EXISTS socio_dev.raw.worldbank_countries (
+CREATE TABLE IF NOT EXISTS {{ db }}.raw.worldbank_countries (
     payload variant,
     _source_file varchar,
     _source_row_number number,
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS socio_dev.raw.worldbank_countries (
     _loaded_at timestamp_ltz DEFAULT CURRENT_TIMESTAMP()
 );
 
-CREATE TABLE IF NOT EXISTS socio_dev.raw.worldbank_indicators (
+CREATE TABLE IF NOT EXISTS {{ db }}.raw.worldbank_indicators (
     payload variant,
     _source_file varchar,
     _source_row_number number,
@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS socio_dev.raw.worldbank_indicators (
     _loaded_at timestamp_ltz DEFAULT CURRENT_TIMESTAMP()
 );
 
-CREATE TABLE IF NOT EXISTS socio_dev.raw.unhcr_population (
+CREATE TABLE IF NOT EXISTS {{ db }}.raw.unhcr_population (
     payload variant,
     _source_file varchar,
     _source_row_number number,
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS socio_dev.raw.unhcr_population (
     _loaded_at timestamp_ltz DEFAULT CURRENT_TIMESTAMP()
 );
 
-CREATE TABLE IF NOT EXISTS socio_dev.raw.unhcr_countries (
+CREATE TABLE IF NOT EXISTS {{ db }}.raw.unhcr_countries (
     payload variant,
     _source_file varchar,
     _source_row_number number,

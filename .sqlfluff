@@ -15,3 +15,8 @@ extended_capitalisation_policy = upper
 
 [sqlfluff:indentation]
 tab_space_size = 4
+
+# values for linting only; apply.py supplies the real ones
+[sqlfluff:templater:jinja:context]
+db = socio_dev
+env = dev

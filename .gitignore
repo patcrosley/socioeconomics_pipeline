@@ -1,0 +1,4 @@
+.env
+*.p8
+*.pem
+.venv/
