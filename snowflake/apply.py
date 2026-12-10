@@ -22,8 +22,7 @@ args = parser.parse_args()
 load_dotenv()
 
 # regex pattern for running the scripts in the correct orde
-files = args.files or sorted(Path(__file__)).parent.glob("[0-9][0-9]_*.sql")
-
+files = args.files or sorted(Path(__file__).parent.glob("[0-9][0-9]_*.sql"))
 # StrictUndefined makes a missing variable an error instead of an empty string
 context = {**os.environ, "db": f"socio_{args.env}", "env": args.env}
 jinja = Environment(undefined=StrictUndefined)
@@ -42,4 +41,5 @@ for path, sql in scripts:
     print(path.name)
     conn.execute_string(sql)
 
+print("Yay! No errors.")
 conn.close()
