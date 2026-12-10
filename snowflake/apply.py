@@ -35,7 +35,7 @@ conn = snowflake.connector.connect(
     private_key_file_pwd=os.environ.get("SNOWFLAKE_PRIVATE_KEY_PASSPHRASE") or None,
 )
 
-print(f"Account: {conn.account} | User: {conn.user} | Env: {args.env})")
+print(f"Account: {conn.account} | User: {conn.user} | Env: {args.env}")
 
 for path, sql in scripts:
     print(path.name)
