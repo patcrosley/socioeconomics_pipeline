@@ -1,0 +1,16 @@
+repos:
+  - repo: https://github.com/sqlfluff/sqlfluff
+    rev: 4.5.0
+    hooks:
+      - id: sqlfluff-lint
+      - id: sqlfluff-fix
+  - repo: https://github.com/aws-cloudformation/cfn-lint
+    rev: v1.61.0
+    hooks:
+      - id: cfn-lint-rc
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.0
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

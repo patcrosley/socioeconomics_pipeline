@@ -1,0 +1,23 @@
+[tool.ruff]
+line-length = 120
+indent-width = 4
+extend-exclude = [
+    ".venv",
+    "venv",
+    "build",
+    "dist",
+    "target",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # Pyflakes
+    "I",    # Import sorting
+    "B",    # flake8-bugbear
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"

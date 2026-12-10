@@ -1,0 +1,22 @@
+[sqlfluff]
+dialect = snowflake
+templater = jinja
+max_line_length = 120
+exclude_rules = ambiguous.column_count, structure.column_order
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = upper
+
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = upper
+
+[sqlfluff:indentation]
+tab_space_size = 4
+
+# values for linting only; apply.py supplies the real ones
+[sqlfluff:templater:jinja:context]
+db = socio_dev
+env = dev
