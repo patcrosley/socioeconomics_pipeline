@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-$template = Join-Path $PSScriptRoot "s3-and-iam.yaml"
+$template = Join-Path $PSScriptRoot "s3_and_iam.yaml"
 
 aws cloudformation deploy `
   --template-file $template `
