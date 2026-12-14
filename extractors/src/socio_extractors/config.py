@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     # pattern: S3 bucket name only - without s3://
     raw_bucket: str = Field(pattern="^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
     worldbank_api_url: str = "https://api.worldbank.org/v2"
-    pagesize: int = 1000
+    page_size: int = 1000
     http_timeout_seconds: float = 30
 
 
