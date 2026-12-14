@@ -9,7 +9,15 @@ import requests
 from moto import mock_aws
 
 from socio_extractors.config import Indicator, Settings
-from socio_extractors.worldbank import WorldBankError, extract_indicator, fetch_page
+from socio_extractors.worldbank import (
+    WorldBankError,
+    extract_countries,
+    extract_income_levels,
+    extract_indicator,
+    extract_indicator_definition,
+    extract_metadata,
+    fetch_page,
+)
 
 BUCKET = "test-bucket"
 DAY = date(2026, 12, 11)
@@ -111,3 +119,41 @@ def test_recorded_page_is_stored_as_received(s3):
     assert stored == body
     assert stored[0]["lastupdated"] == "2026-11-11"
     assert stored[1][0]["value"] is None
+
+
+def test_countries_are_written_without_a_date_filter(s3):
+    session = FakeSession(page(1, pages=1))
+    keys = extract_countries(session, s3, SETTINGS, DAY)
+    url, params = session.calls[0]
+    assert keys == ["worldbank/countries/extract_dt=2026-12-11/page-001.json.gz"]
+    assert url == "https://api.worldbank.org/v2/country"
+    assert params == {"format": "json", "per_page": 2, "page": 1}
+
+
+def test_income_levels_are_written(s3):
+    session = FakeSession(page(1, pages=1))
+    keys = extract_income_levels(session, s3, SETTINGS, DAY)
+    assert keys == ["worldbank/income_levels/extract_dt=2026-12-11/page-001.json.gz"]
+    assert session.calls[0][0] == "https://api.worldbank.org/v2/incomelevel"
+
+
+def test_indicator_definition_is_partitioned_by_indicator(s3):
+    session = FakeSession(page(1, pages=1))
+    keys = extract_indicator_definition(INDICATOR, session, s3, SETTINGS, DAY)
+    assert keys == [
+        "worldbank/indicator_definitions/extract_dt=2026-12-11/indicator=SI.POV.GINI/page-001.json.gz"
+    ]
+    assert session.calls[0][0] == "https://api.worldbank.org/v2/indicator/SI.POV.GINI"
+
+
+def test_extract_metadata_covers_countries_income_levels_and_each_indicator(s3):
+    other = Indicator(code="SP.POP.TOTL", name="Population, total", theme="demographics")
+    session = FakeSession(*(page(1, pages=1) for _ in range(4)))
+    keys = extract_metadata([INDICATOR, other], session, s3, SETTINGS, DAY)
+    assert len(keys) == 4
+    assert [k.split("/")[1] for k in keys] == [
+        "countries",
+        "income_levels",
+        "indicator_definitions",
+        "indicator_definitions",
+    ]
