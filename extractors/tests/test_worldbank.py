@@ -1,6 +1,7 @@
 import gzip
 import json
 from datetime import date
+from pathlib import Path
 
 import boto3
 import pytest
@@ -8,18 +9,19 @@ import requests
 from moto import mock_aws
 
 from socio_extractors.config import Indicator, Settings
-from socio_extractors.worldbank import WorldBankError, extract_indicator
+from socio_extractors.worldbank import WorldBankError, extract_indicator, fetch_page
 
 BUCKET = "test-bucket"
 DAY = date(2026, 12, 11)
 INDICATOR = Indicator(code="SI.POV.GINI", name="Gini index", theme="inequality")
 SETTINGS = Settings(raw_bucket=BUCKET, page_size=2)
+FIXTURES = Path(__file__).parent / "fixtures"
+URL = "https://api.worldbank.org/v2/country/all/indicator/SI.POV.GINI"
 
 
 class FakeResponse:
     def __init__(self, body, status=200):
-        self.body = body
-        self.status = status
+        self.body, self.status = body, status
 
     def json(self):
         return self.body
@@ -31,8 +33,7 @@ class FakeResponse:
 
 class FakeSession:
     def __init__(self, *responses):
-        self.responses = list(responses)
-        self.calls = []
+        self.responses, self.calls = list(responses), []
 
     def get(self, url, params=None):
         self.calls.append((url, params))
@@ -85,3 +86,28 @@ def test_empty_result_raises(s3, body):
 def test_http_error_status_raises(s3):
     with pytest.raises(requests.HTTPError):
         extract_indicator(INDICATOR, FakeSession(FakeResponse(None, 503)), s3, SETTINGS, DAY)
+
+
+def load_fixture(name):
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+def test_recorded_invalid_code_response_raises():
+    session = FakeSession(FakeResponse(load_fixture("wb_invalid_code.json")))
+    with pytest.raises(WorldBankError, match="Invalid value"):
+        fetch_page(session, URL, {})
+
+
+def test_recorded_page_with_null_values_is_accepted_unchanged():
+    body = load_fixture("wb_gini_page.json")
+    assert fetch_page(FakeSession(FakeResponse(body)), URL, {}) == body
+
+
+def test_recorded_page_is_stored_as_received(s3):
+    body = load_fixture("wb_gini_page.json")
+    body[0]["pages"] = 1
+    keys = extract_indicator(INDICATOR, FakeSession(FakeResponse(body)), s3, SETTINGS, DAY)
+    stored = json.loads(gzip.decompress(s3.get_object(Bucket=BUCKET, Key=keys[0])["Body"].read()))
+    assert stored == body
+    assert stored[0]["lastupdated"] == "2026-11-11"
+    assert stored[1][0]["value"] is None
