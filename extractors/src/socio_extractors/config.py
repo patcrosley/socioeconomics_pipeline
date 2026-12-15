@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     worldbank_api_url: str = "https://api.worldbank.org/v2"
     unhcr_api_url: str = "https://api.unhcr.org/population/v1"
     page_size: int = 1000
+    unhcr_page_size: int = 10000
     http_timeout_seconds: float = 30
 
 

@@ -16,6 +16,7 @@ dependencies = [
 
 [project.scripts]
 socio-extract = "socio_extractors.cli:main"
+socio-extract-unhcr = "socio_extractors.cli:main_unhcr"
 
 [project.optional-dependencies]
 dev = [
