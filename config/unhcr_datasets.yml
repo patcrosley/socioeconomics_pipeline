@@ -1,0 +1,29 @@
+# UNHCR Refugee Data Finder API: https://api.unhcr.org/docs/refugee-statistics.html
+# Base URL: https://api.unhcr.org/population/v1
+#
+# name        folder name in S3 and RAW (unhcr/<name>/)
+# path        endpoint under the base URL
+# start_year  sent as yearFrom, leave out for endpoints that have no year filter
+# params      fixed query parameters sent with every request
+# enabled     false = documented but not extracted
+
+datasets:
+  - name: population
+    path: population
+    start_year: 2000
+    params: {coo_all: true, coa_all: true}
+
+  - name: countries
+    path: countries
+
+  - name: asylum_applications
+    path: asylum-applications
+    start_year: 2000
+    params: {coo_all: true, coa_all: true}
+    enabled: false
+
+  - name: asylum_decisions
+    path: asylum-decisions
+    start_year: 2000
+    params: {coo_all: true, coa_all: true}
+    enabled: false
