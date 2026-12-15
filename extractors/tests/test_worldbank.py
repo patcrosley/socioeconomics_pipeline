@@ -11,6 +11,7 @@ from moto import mock_aws
 from socio_extractors.config import Indicator, Settings
 from socio_extractors.worldbank import (
     WorldBankError,
+    extract_all,
     extract_countries,
     extract_income_levels,
     extract_indicator,
@@ -157,3 +158,22 @@ def test_extract_metadata_covers_countries_income_levels_and_each_indicator(s3):
         "indicator_definitions",
         "indicator_definitions",
     ]
+
+
+OTHER = Indicator(code="SP.POP.TOTL", name="Population, total", theme="demographics")
+
+
+def test_extract_all_writes_metadata_and_every_indicator(s3):
+    session = FakeSession(*(page(1, pages=1) for _ in range(6)))
+    keys, failures = extract_all([INDICATOR, OTHER], session, s3, SETTINGS, DAY)
+    assert len(keys) == 6
+    assert failures == {}
+
+
+def test_extract_all_continues_after_one_indicator_fails(s3):
+    error = FakeResponse([{"message": [{"id": "120", "key": "Invalid value"}]}])
+    session = FakeSession(*(page(1, pages=1) for _ in range(5)), error)
+    keys, failures = extract_all([INDICATOR, OTHER], session, s3, SETTINGS, DAY)
+    assert len(keys) == 5
+    assert list(failures) == ["SP.POP.TOTL"]
+    assert "Invalid value" in failures["SP.POP.TOTL"]
