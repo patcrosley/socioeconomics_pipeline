@@ -1,0 +1,42 @@
+# World Bank indicators to extract
+# Fields:
+#   code        World Bank indicator code (required)
+#   name        human-readable label (required)
+#   theme       poverty / inequality / migration / economy / demographics / labour (required)
+#   frequency   annual (default)
+#   start_year  first year to extract (default 2000)
+#   enabled     true or false (default true)
+#   note        free text (optional)
+
+indicators:
+  - code: SI.POV.DDAY
+    name: Poverty headcount ratio at the international poverty line (% of population)
+    theme: poverty
+    note: The international poverty line was redefined in the June 2025 update.
+  - code: SI.POV.GINI
+    name: Gini index
+    theme: inequality
+
+  - code: SI.DST.10TH.10
+    name: Income share held by highest 10%
+    theme: inequality
+
+  - code: SM.POP.TOTL
+    name: International migrant stock, total
+    theme: migration
+
+  - code: BX.TRF.PWKR.DT.GD.ZS
+    name: Personal remittances, received (% of GDP)
+    theme: migration
+
+  - code: NY.GDP.PCAP.PP.KD
+    name: GDP per capita, PPP (constant international $)
+    theme: economy
+
+  - code: SP.POP.TOTL
+    name: Population, total
+    theme: demographics
+
+  - code: SL.UEM.TOTL.ZS
+    name: Unemployment, total (% of total labor force) (modeled ILO estimate)
+    theme: labour
