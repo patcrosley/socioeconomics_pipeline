@@ -14,6 +14,9 @@ dependencies = [
     "boto3>=1.34",
 ]
 
+[project.scripts]
+socio-extract = "socio_extractors.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",

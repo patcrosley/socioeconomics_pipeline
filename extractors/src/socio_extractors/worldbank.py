@@ -1,5 +1,7 @@
 from datetime import date
 
+import requests
+
 from socio_extractors.config import Indicator, Settings
 from socio_extractors.s3_io import build_key, write_json
 
@@ -78,3 +80,16 @@ def extract_metadata(
     for indicator in indicators:
         keys += extract_indicator_definition(indicator, session, s3, settings, extract_dt)
     return keys
+
+
+def extract_all(
+    indicators: list[Indicator], session, s3, settings: Settings, extract_dt: date
+) -> tuple[list[str], dict[str, str]]:
+    keys = extract_metadata(indicators, session, s3, settings, extract_dt)
+    failures = {}
+    for indicator in indicators:
+        try:
+            keys += extract_indicator(indicator, session, s3, settings, extract_dt)
+        except (WorldBankError, requests.RequestException) as exc:
+            failures[indicator.code] = str(exc)
+    return keys, failures
