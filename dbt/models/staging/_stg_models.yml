@@ -29,3 +29,21 @@ models:
       - name: wid_indicator_code
         data_tests:
           - not_null
+  - name: stg_worldbank__countries
+    columns:
+      - name: wc_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: wc_nk
+        data_tests:
+          - not_null
+      - name: wc_country_iso3
+        data_tests:
+          - not_null
+      - name: wc_country_iso2
+        data_tests:
+          - not_null
+      - name: wc_income_level_id
+        data_tests:
+          - not_null
