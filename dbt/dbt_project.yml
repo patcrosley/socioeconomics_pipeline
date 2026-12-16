@@ -23,3 +23,7 @@ models:
     marts:
       +materialized: table
       +schema: marts
+
+seeds:
+  socioeconomic:
+    +schema: staging
