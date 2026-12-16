@@ -1,0 +1,17 @@
+sources:
+  - name: raw
+    description: Raw JSON pages loaded from S3 - one row per page file.
+    database: socio_prod
+    schema: raw
+    config:
+      loaded_at_field: _loaded_at
+      freshness:
+        warn_after: {count: 30, period: day}
+        error_after: {count: 90, period: day}
+    tables:
+      - name: worldbank_indicator_values
+      - name: worldbank_countries
+      - name: worldbank_income_levels
+      - name: worldbank_indicator_definitions
+      - name: unhcr_population
+      - name: unhcr_countries
