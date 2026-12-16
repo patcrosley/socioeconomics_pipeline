@@ -17,3 +17,15 @@ models:
       - name: wiv_year
         data_tests:
           - not_null
+  - name: stg_worldbank__indicator_definitions
+    columns:
+      - name: wid_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: wid_nk
+        data_tests:
+          - not_null
+      - name: wid_indicator_code
+        data_tests:
+          - not_null
