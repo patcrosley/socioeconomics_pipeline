@@ -1,0 +1,83 @@
+models:
+  - name: stg_worldbank__indicator_values
+    columns:
+      - name: wiv_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: wiv_nk
+        data_tests:
+          - not_null
+      - name: wiv_indicator_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_worldbank__indicator_definitions')
+                field: wid_indicator_code
+              config:
+                severity: warn
+      - name: wiv_country_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_worldbank__countries')
+                field: wc_country_iso2
+              config:
+                severity: warn
+      - name: wiv_year
+        data_tests:
+          - not_null
+
+  - name: stg_worldbank__indicator_definitions
+    columns:
+      - name: wid_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: wid_nk
+        data_tests:
+          - not_null
+      - name: wid_indicator_code
+        data_tests:
+          - not_null
+
+  - name: stg_worldbank__countries
+    columns:
+      - name: wc_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: wc_nk
+        data_tests:
+          - not_null
+      - name: wc_country_iso3
+        data_tests:
+          - not_null
+      - name: wc_country_iso2
+        data_tests:
+          - not_null
+      - name: wc_income_level_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_worldbank__income_levels')
+                field: wil_income_level_id
+              config:
+                severity: warn
+                where: "wc_income_level_id <> 'NA'"
+
+  - name: stg_worldbank__income_levels
+    columns:
+      - name: wil_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: wil_nk
+        data_tests:
+          - not_null
+      - name: wil_income_level_id
+        data_tests:
+          - not_null
