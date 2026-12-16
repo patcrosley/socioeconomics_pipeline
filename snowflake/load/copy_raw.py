@@ -1,0 +1,76 @@
+"""Load new S3 files into the RAW tables.
+
+Re-running is safe: Snowflake skips files it has already loaded, so a second run loads 0 new files.
+"""
+
+import argparse
+import os
+from pathlib import Path
+
+import snowflake.connector
+from dotenv import load_dotenv
+
+# parametrised the query to avoid 6 nearly identical queries in a separate .sql file
+copy = """
+copy into {table}
+    (payload, _source_file, _source_row_number, _extract_dt, _file_last_modified, _loaded_at)
+from (
+    select $1, metadata$filename, metadata$file_row_number,
+        to_date(regexp_substr(metadata$filename, 'extract_dt=([0-9-]{{10}})', 1, 1, 'e', 1)),
+        metadata$file_last_modified, current_timestamp()
+    from @{stage}/{path}/
+)
+file_format = (format_name = json_ff)
+on_error = abort_statement
+"""
+
+# update if the schema changes
+loads = [
+    ("worldbank", "indicator_values"),
+    ("worldbank", "countries"),
+    ("worldbank", "income_levels"),
+    ("worldbank", "indicator_definitions"),
+    ("unhcr", "population"),
+    ("unhcr", "countries"),
+]
+
+
+def connect():
+    return snowflake.connector.connect(
+        account=os.environ["SNOWFLAKE_ACCOUNT"],
+        user=os.environ["SNOWFLAKE_USER"],
+        private_key_file=os.path.expanduser(os.environ["SNOWFLAKE_PRIVATE_KEY_PATH"]),
+        private_key_file_pwd=os.environ.get("SNOWFLAKE_PRIVATE_KEY_PASSPHRASE") or None,
+        role="socio_loader",
+        warehouse="socio_wh",
+        database="socio_prod",
+        schema="raw",
+        enable_server_session_keep_alive_auto_detection=False,
+    )
+
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.parse_args()
+load_dotenv(Path(__file__).parent.parent / ".env")
+
+try:
+    conn = connect()
+except Exception as exc:
+    raise SystemExit(f"Could not connect: {exc}") from exc
+
+failures = []
+
+for source, path in loads:
+    table = f"{source}_{path}"
+    try:
+        cursor = conn.cursor().execute(copy.format(table=table, stage=f"s3_{source}_stage", path=path))
+        rows = cursor.fetchall()
+        loaded = sum("LOADED" in row for row in rows)
+        print(f"{table} {loaded} files loaded")
+    except snowflake.connector.Error as sf_err:
+        failures.append(f"{table}: {sf_err}")
+
+conn.close()
+
+if failures:
+    raise SystemExit("Load failed:\n" + "\n".join(failures))
