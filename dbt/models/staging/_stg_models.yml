@@ -1,0 +1,19 @@
+models:
+  - name: stg_worldbank__indicator_values
+    columns:
+      - name: wiv_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: wiv_nk
+        data_tests:
+          - not_null
+      - name: wiv_indicator_code
+        data_tests:
+          - not_null
+      - name: wiv_country_id
+        data_tests:
+          - not_null
+      - name: wiv_year
+        data_tests:
+          - not_null
