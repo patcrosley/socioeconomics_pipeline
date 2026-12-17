@@ -81,3 +81,47 @@ models:
       - name: wil_income_level_id
         data_tests:
           - not_null
+  
+  - name: stg_unhcr__countries
+    columns:
+      - name: uc_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: uc_nk
+        data_tests:
+          - not_null
+      - name: uc_unhcr_code
+        data_tests:
+          - not_null
+
+  - name: stg_unhcr__population
+    columns:
+      - name: up_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: up_nk
+        data_tests:
+          - not_null
+      - name: up_year
+        data_tests:
+          - not_null
+      - name: up_coo_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_unhcr__countries')
+                field: uc_unhcr_code
+              config:
+                severity: warn
+      - name: up_coa_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_unhcr__countries')
+                field: uc_unhcr_code
+              config:
+                severity: warn
