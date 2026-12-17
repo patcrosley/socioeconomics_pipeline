@@ -27,3 +27,9 @@ models:
 seeds:
   socioeconomic:
     +schema: staging
+    country_map:
+      +column_types:
+        cm_country_iso3: varchar
+        cm_unhcr_code: varchar
+        cm_region: varchar
+        cm_is_special: boolean
