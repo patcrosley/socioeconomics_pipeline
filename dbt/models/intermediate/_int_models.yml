@@ -1,0 +1,95 @@
+models:
+  - name: int_country_crosswalk
+    description: One row per country or special entity in the country_map seed, with flags showing whether it was found in World Bank and UNHCR.
+    columns:
+      - name: cc_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: cc_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: cc_country_iso3
+        data_tests:
+          - unique:
+              config:
+                where: "cc_country_iso3 IS NOT NULL"
+      - name: cc_unhcr_code
+        data_tests:
+          - unique:
+              config:
+                where: "cc_unhcr_code IS NOT NULL"
+      - name: cc_region
+        data_tests:
+          - not_null
+
+  - name: int_indicator_values_latest
+    description: Current value per indicator, country and year, taken from the newest extraction. Null values are dropped.
+    columns:
+      - name: ivl_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: ivl_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: ivl_indicator_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_worldbank__indicator_definitions')
+                field: wid_indicator_code
+              config:
+                severity: warn
+      - name: ivl_year
+        data_tests:
+          - not_null
+      - name: ivl_value
+        data_tests:
+          - not_null
+  
+  - name: int_population_latest
+    description: Current UNHCR population figures per year, country of origin and country of asylum, taken from the newest extraction.
+    columns:
+      - name: pl_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: pl_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: pl_year
+        data_tests:
+          - not_null
+      - name: pl_coo_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_country_crosswalk')
+                field: cc_unhcr_code
+              config:
+                severity: warn
+      - name: pl_coa_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_country_crosswalk')
+                field: cc_unhcr_code
+              config:
+                severity: warn
+      - name: pl_refugees
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: pl_idps
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
