@@ -125,3 +125,27 @@ models:
                 field: uc_unhcr_code
               config:
                 severity: warn
+  
+  - name: int_country_crosswalk
+    columns:
+      - name: cc_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: cc_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: cc_country_iso3
+        data_tests:
+          - unique:
+              config:
+                where: "cc_country_iso3 IS NOT NULL"
+      - name: cc_unhcr_code
+        data_tests:
+          - unique:
+              config:
+                where: "cc_unhcr_code IS NOT NULL"
+      - name: cc_region
+        data_tests:
+          - not_null
