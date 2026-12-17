@@ -1,0 +1,6 @@
+# sqlfluff only reads .sqlfluffignore files from the directory it runs in downward,
+# so running it from dbt/ (dbt extension, dbt shell) needs its own copy.
+dbt_packages/
+dbt_internal_packages/
+target/
+logs/
