@@ -81,3 +81,16 @@ models:
       - name: wil_income_level_id
         data_tests:
           - not_null
+  
+  - name: stg_unhcr__countries
+    columns:
+      - name: uc_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: uc_nk
+        data_tests:
+          - not_null
+      - name: uc_unhcr_code
+        data_tests:
+          - not_null
