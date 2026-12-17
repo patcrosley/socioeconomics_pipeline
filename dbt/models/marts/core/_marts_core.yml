@@ -1,0 +1,46 @@
+models:
+  - name: dim_country
+    description: One row per country, territory or special entity. Single source of country attributes for all facts and marts.
+    columns:
+      - name: dc_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: dc_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: dc_country_iso3
+        data_tests:
+          - unique:
+              config:
+                where: "dc_country_iso3 IS NOT NULL"
+      - name: dc_unhcr_code
+        data_tests:
+          - unique:
+              config:
+                where: "dc_unhcr_code IS NOT NULL"
+      - name: dc_country_name
+        data_tests:
+          - not_null
+      - name: dc_region
+        data_tests:
+          - not_null
+
+  - name: dim_date
+    description: One row per calendar day from 1951. Annual facts point to 1 January of their year.
+    columns:
+      - name: dd_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: dd_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: dd_date
+        data_tests:
+          - not_null
+      - name: dd_year
+        data_tests:
+          - not_null
