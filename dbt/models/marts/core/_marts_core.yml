@@ -72,3 +72,35 @@ models:
       - name: di_theme
         data_tests:
           - not_null
+
+  - name: dim_population_type
+    description: UNHCR population categories, with a group and a flag that marks forcibly displaced types.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('population_type')
+    columns:
+      - name: dpt_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: dpt_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: dpt_code
+        data_tests:
+          - unique
+          - not_null
+      - name: dpt_name
+        data_tests:
+          - not_null
+      - name: dpt_group
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Cross-border', 'Internal', 'Stateless', 'Other']
+      - name: dpt_is_forcibly_displaced
+        data_tests:
+          - not_null
