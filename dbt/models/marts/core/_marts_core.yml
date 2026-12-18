@@ -44,3 +44,31 @@ models:
       - name: dd_year
         data_tests:
           - not_null
+
+  - name: dim_indicator
+    description: One row per World Bank indicator with its theme, readable name and source description.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('indicator_theme')
+          config:
+            severity: warn
+    columns:
+      - name: di_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: di_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: di_indicator_code
+        data_tests:
+          - unique
+          - not_null
+      - name: di_indicator_name
+        data_tests:
+          - not_null
+      - name: di_theme
+        data_tests:
+          - not_null

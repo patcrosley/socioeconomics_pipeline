@@ -33,3 +33,7 @@ seeds:
         cm_unhcr_code: varchar
         cm_region: varchar
         cm_is_special: boolean
+    indicator_theme:
+      +column_types:
+        it_indicator_code: varchar
+        it_theme: varchar
