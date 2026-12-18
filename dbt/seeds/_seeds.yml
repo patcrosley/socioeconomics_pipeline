@@ -1,0 +1,47 @@
+seeds:
+  - name: country_map
+    columns:
+      - name: cm_country_iso3
+        data_tests:
+          - unique:
+              config:
+                where: "cm_country_iso3 IS NOT NULL"
+      - name: cm_unhcr_code
+        data_tests:
+          - unique:
+              config:
+                where: "cm_unhcr_code IS NOT NULL"
+      - name: cm_region
+        data_tests:
+          - not_null
+      - name: cm_is_special
+        data_tests:
+          - not_null
+
+  - name: indicator_theme
+    columns:
+      - name: it_indicator_code
+        data_tests:
+          - unique
+          - not_null
+      - name: it_theme
+        data_tests:
+          - not_null
+
+  - name: population_type
+    columns:
+      - name: pt_code
+        data_tests:
+          - unique
+          - not_null
+      - name: pt_name
+        data_tests:
+          - not_null
+      - name: pt_group
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Cross-border', 'Internal', 'Stateless', 'Other']
+      - name: pt_is_forcibly_displaced
+        data_tests:
+          - not_null

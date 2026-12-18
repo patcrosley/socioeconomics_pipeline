@@ -1,0 +1,106 @@
+models:
+  - name: dim_country
+    description: One row per country, territory or special entity. Single source of country attributes for all facts and marts.
+    columns:
+      - name: dc_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: dc_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: dc_country_iso3
+        data_tests:
+          - unique:
+              config:
+                where: "dc_country_iso3 IS NOT NULL"
+      - name: dc_unhcr_code
+        data_tests:
+          - unique:
+              config:
+                where: "dc_unhcr_code IS NOT NULL"
+      - name: dc_country_name
+        data_tests:
+          - not_null
+      - name: dc_region
+        data_tests:
+          - not_null
+
+  - name: dim_date
+    description: One row per calendar day from 1951. Annual facts point to 1 January of their year.
+    columns:
+      - name: dd_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: dd_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: dd_date
+        data_tests:
+          - not_null
+      - name: dd_year
+        data_tests:
+          - not_null
+
+  - name: dim_indicator
+    description: One row per World Bank indicator with its theme, readable name and source description.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('indicator_theme')
+          config:
+            severity: warn
+    columns:
+      - name: di_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: di_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: di_indicator_code
+        data_tests:
+          - unique
+          - not_null
+      - name: di_indicator_name
+        data_tests:
+          - not_null
+      - name: di_theme
+        data_tests:
+          - not_null
+
+  - name: dim_population_type
+    description: UNHCR population categories, with a group and a flag that marks forcibly displaced types.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('population_type')
+    columns:
+      - name: dpt_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: dpt_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: dpt_code
+        data_tests:
+          - unique
+          - not_null
+      - name: dpt_name
+        data_tests:
+          - not_null
+      - name: dpt_group
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Cross-border', 'Internal', 'Stateless', 'Other']
+      - name: dpt_is_forcibly_displaced
+        data_tests:
+          - not_null
