@@ -104,3 +104,85 @@ models:
       - name: dpt_is_forcibly_displaced
         data_tests:
           - not_null
+
+  - name: fct_indicator_annual
+    description: One current value per country, indicator and year, with keys to the dimensions. Not revision-aware.
+    columns:
+      - name: fia_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: fia_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: fia_dc_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_country')
+                field: dc_sk
+      - name: fia_di_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_indicator')
+                field: di_sk
+      - name: fia_dd_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: dd_sk
+      - name: fia_value
+        data_tests:
+          - not_null
+  
+  - name: fct_displacement_flows
+    description: UNHCR population figures per year, country of origin, country of asylum and population type. Not revision-aware.
+    columns:
+      - name: fdf_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: fdf_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: fdf_origin_dc_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_country')
+                field: dc_sk
+      - name: fdf_asylum_dc_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_country')
+                field: dc_sk
+      - name: fdf_dpt_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_population_type')
+                field: dpt_sk
+      - name: fdf_dd_sk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: dd_sk
+      - name: fdf_persons
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
