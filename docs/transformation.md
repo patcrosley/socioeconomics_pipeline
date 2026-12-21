@@ -1,6 +1,6 @@
 # Transformation layer
 
-This document describes how raw World Bank and UNHCR data becomes the tables that the dashboard reads. The transformation is a dbt project in `dbt/`, running on Snowflake. How to run it is in [`dbt/README.md`](../dbt/README.md). Column-level documentation lives in dbt itself (`dbt docs generate`), and this document covers the design.
+This document describes how raw World Bank and UNHCR data becomes the tables that the dashboard reads. The transformation is a dbt project in `dbt/`, running on Snowflake. How to run it is in [`dbt/README.md`](../dbt/README.md). Column-level documentation lives in dbt itself (`dbt docs generate`), and this document covers primarily the design.
 
 ## 1. Architecture
 
@@ -10,13 +10,13 @@ Data moves through five layers. Each layer has one job, and rules that belong to
 raw  ->  staging  ->  intermediate  ->  marts: core  ->  marts: analytics
 ```
 
-| Layer | Purpose | Materialization |
-|---|---|---|
-| Raw (`socio_prod.raw`) | Six tables, one row per JSON page file from S3, loaded by Snowflake with the file name and load time. | Table, loaded by Snowflake and not built by dbt |
-| Staging | One model per raw table. Flatten the JSON, cast types, rename, trim, turn blank strings into NULL. | View |
-| Intermediate | Resolve which row is current ("latest") and which entity is which (country crosswalk). | Table |
-| Marts: core | Star schema. Dimensions and facts at the lowest useful grain. | Table |
-| Marts: analytics | Wide denormalised tables shaped for one question each. This is what the dashboard reads. | Table |
+| Layer | Schema | Purpose | Materialization |
+|---|---|---|---|
+| **Raw** | `socio_prod.raw` | Six tables, one row per JSON page file from S3, loaded by Snowflake with the file name and load time. | Table, loaded by Snowflake and not built by dbt |
+| **Staging** | `socio_prod.staging` | One model per raw table. Flatten the JSON, cast types, rename, trim, turn blank strings into NULL. | View |
+| **Intermediate** | `socio_prod.intermediate` | Resolve which row is current ("latest") and which entity is which (country crosswalk). | Table |
+| **Marts: core** | `socio_prod.marts` | Star schema. Dimensions and facts at the lowest useful grain. | Table |
+| **Marts: analytics** | `socio_prod.marts` | Wide denormalised tables shaped for one question each. This is what the dashboard reads. | Table |
 
 In production each layer is built into its own schema. In development, dbt builds every model into the developer's own schema, and the sources still read the production raw tables, so there is no second raw layer to keep in sync.
 
@@ -35,41 +35,41 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 
 ## 2. Conventions
 
-**Model prefixes.** Every model has a short prefix made of the first letters of the words in its name, without `stg_` or `int_` (but with `dim_`, `fct_` and `mart_`). Examples: `stg_worldbank__indicator_values` is `wiv`, `int_country_crosswalk` is `cc`, `dim_country` is `dc`, `mart_inequality_trends` is `mit`.
+- **Model prefixes.** Every model has a short prefix made of the first letters of the words in its name, without `stg_` or `int_` (but with `dim_`, `fct_` and `mart_`). Examples: `stg_worldbank__indicator_values` is `wiv`, `int_country_crosswalk` is `cc`, `dim_country` is `dc`, `mart_inequality_trends` is `mit`.
 
-**Every column carries its model's prefix,** including metadata columns, so joins with `SELECT *` never produce name clashes.
+- **Every column carries its model's prefix,** including metadata columns, so joins with `SELECT *` never produce name clashes.
 
-**Keys.**
-- `<prefix>_nk` is the natural key. A single column is used as is, and a composite key joins its columns with an underscore. It never contains the extraction date.
-- `<prefix>_sk` is the surrogate key, generated with `dbt_utils.generate_surrogate_key`. In staging and intermediate models it hashes the natural key together with the extraction date, because those models hold every extraction. In marts it hashes the natural key alone, because a mart holds one current row per key.
+- **Keys.**
+    - `<prefix>_nk` is the natural key. A single column is used as is, and a composite key joins its columns with an underscore. It never contains the extraction date.
+    - `<prefix>_sk` is the surrogate key, generated with `dbt_utils.generate_surrogate_key`. In staging and intermediate models it hashes the natural key together with the extraction date, because those models hold every extraction. In marts it hashes the natural key alone, because a mart holds one current row per key.
 - Foreign keys in facts are named `<fact prefix>_<dimension prefix>_sk`, for example `fia_dc_sk`, or `fdf_origin_dc_sk` where one dimension plays two roles.
 
-**Metadata.** Staging and intermediate models keep the extraction date and load time. Core dimensions carry none. Facts keep both, and analytics marts carry one `*_data_as_of` column so the dashboard can show how current the data is. The raw file name stops at staging and never reaches a mart.
+- **Metadata.** Staging and intermediate models keep the extraction date and load time. Core dimensions carry none. Facts keep both, and analytics marts carry one `*_data_as_of` column so the dashboard can show how current the data is. The raw file name stops at staging and never reaches a mart.
 
-**SQL style.** Keywords are uppercase in models (enforced by sqlfluff before every commit). Every model is a chain of CTEs with the following general convention: input CTEs named by prefix (`src` only for dbt sources in staging), then `t1`, `t2` and so on, then `final`, and the file ends with `SELECT * FROM final`.
+- **SQL style.** Keywords are uppercase in models (enforced by sqlfluff before every commit). Every model is a chain of CTEs with the following general convention: input CTEs named by prefix (`src` only for dbt sources in staging), then `t1`, `t2` and so on, then `final`, and the file ends with `SELECT * FROM final`.
 
-**Schemas.** A macro (`generate_schema_name`) sends models to the exact custom schema in production and to the developer's schema everywhere else.
+- **Schemas.** A macro (`generate_schema_name`) sends models to the exact custom schema in production and to the developer's schema everywhere else.
 
 ## 3. Model catalogue
 
 ### Staging
 
-| Model | Prefix | Grain |
-|---|---|---|
-| `stg_worldbank__indicator_values` | `wiv` | indicator, country and year, per extraction |
-| `stg_worldbank__indicator_definitions` | `wid` | indicator, per extraction |
-| `stg_worldbank__countries` | `wc` | country or aggregate, per extraction |
-| `stg_worldbank__income_levels` | `wil` | income level, per extraction |
-| `stg_unhcr__countries` | `uc` | UNHCR country code, per extraction |
-| `stg_unhcr__population` | `up` | year, country of origin and country of asylum, per extraction |
+| Model | Prefix | Grain | Purpose |
+|---|---|---|---|
+| `stg_worldbank__indicator_values` | `wiv` | indicator, country and year, per extraction | Observed values of the World Bank indicators, the source of all socioeconomic measures. |
+| `stg_worldbank__indicator_definitions` | `wid` | indicator, per extraction | Indicator names, units and source descriptions. |
+| `stg_worldbank__countries` | `wc` | country or aggregate, per extraction | Country list with region and income classification. Aggregates are included here. |
+| `stg_worldbank__income_levels` | `wil` | income level, per extraction | Lookup of income level codes and names. |
+| `stg_unhcr__countries` | `uc` | UNHCR country code, per extraction | Country list with UNHCR codes and the ISO codes UNHCR reports. |
+| `stg_unhcr__population` | `up` | year, country of origin and country of asylum, per extraction | Counts of refugees, asylum-seekers, displaced and stateless persons and other groups. |
 
 ### Seeds
 
-| Seed | Prefix | Purpose |
-|---|---|---|
-| `country_map` | `cm` | Master list of countries, territories and special entities, with ISO3 and UNHCR codes and one region taxonomy. |
-| `indicator_theme` | `it` | Theme of each indicator, generated from the extractor config. |
-| `population_type` | `pt` | UNHCR population categories with a group and a forcibly-displaced flag. |
+| Seed | Prefix | Grain | Purpose |
+|---|---|---|---|
+| `country_map` | `cm` | country, territory or special entity | Master list of countries, territories and special entities, with ISO3 and UNHCR codes and one region taxonomy. |
+| `indicator_theme` | `it` | indicator | Theme of each indicator, generated from the extractor config. |
+| `population_type` | `pt` | population category | UNHCR population categories with a group and a forcibly-displaced flag. |
 
 ### Intermediate
 
@@ -81,18 +81,18 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 
 ### Marts: core
 
-| Model | Prefix | Grain |
-|---|---|---|
-| `dim_country` | `dc` | country, territory or special entity |
-| `dim_indicator` | `di` | indicator |
-| `dim_date` | `dd` | calendar day |
-| `dim_population_type` | `dpt` | population category |
-| `fct_indicator_annual` | `fia` | country, indicator, year |
-| `fct_displacement_flows` | `fdf` | year, origin, asylum, population type |
+| Model | Prefix | Grain | Purpose |
+|---|---|---|---|
+| `dim_country` | `dc` | country, territory or special entity | Countries with region and income level. |
+| `dim_indicator` | `di` | indicator | World Bank indicators with theme and description. |
+| `dim_date` | `dd` | calendar day | Calendar. Annual facts use 1 January. |
+| `dim_population_type` | `dpt` | population category | UNHCR categories with a displaced flag. |
+| `fct_indicator_annual` | `fia` | country, indicator, year | Current indicator values. |
+| `fct_displacement_flows` | `fdf` | year, origin, asylum, population type | Persons per origin, asylum country and type. |
 
 ### Marts: analytics
 
-| Model | Prefix | Grain | Business Question |
+| Model | Prefix | Grain | Purpose |
 |---|---|---|---|
 | `mart_country_socioeconomic_profile` | `mcsp` | country, year | What does a country look like in a given year? |
 | `mart_displacement_vs_poverty` | `mdvp` | country, year | Do poorer or more unequal countries produce more displaced people? |
