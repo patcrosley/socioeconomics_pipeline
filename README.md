@@ -1,6 +1,6 @@
-# socioeconomics_pipeline
+# World Bank & UNHCR Socioeconomics Pipeline
 
-An end-to-end data pipeline that brings together World Bank and UNHCR data to answer one question:
+An **end-to-end data pipeline** that brings together World Bank and UNHCR data via API to answer one question:
 
 > **How do poverty, inequality, and forced displacement relate across countries and over time, and how reliable is the underlying data?**
 
@@ -15,13 +15,7 @@ The pipeline extracts data from public APIs, stores it as raw JSON in S3, loads 
 
 ## Architecture
 
-```
-World Bank API ─┐
-                ├─► extractors ─► S3 (raw JSON) ─► Snowflake RAW ─► dbt ─► marts ─► dashboard
-UNHCR API ──────┘                                                  (staging → intermediate → marts)
-
-                         └──────────────── orchestrated by Airflow ────────────────┘
-```
+![Architecture](docs/img/architecture.png)
 
 - **Raw layer:** files land in S3 unchanged and are loaded into Snowflake as `VARIANT` payloads with load metadata (`_source_file`, `_extract_dt`, `_loaded_at`, …), so every row can be traced back to the file it came from.
 - **Transformation:** dbt builds `staging` (cleaned, typed views), `intermediate` (joined and reshaped views) and `marts` (analysis-ready tables).
@@ -42,16 +36,17 @@ UNHCR API ──────┘                                                 
 
 ## Repository layout
 
-```
-├── airflow/      Airflow DAGs
-├── config/       Shared pipeline configuration
-├── dashboard/    Dashboard app on top of the marts
-├── dbt/          dbt project (staging, intermediate, marts)
-├── docs/         Project documentation
-├── extractors/   Python extractors: APIs → S3
-├── infra/aws/    CloudFormation stack for the S3 bucket and IAM roles, plus deploy script
-└── snowflake/    Idempotent setup scripts (warehouse, roles, databases, stages, raw tables, grants) and apply.py
-```
+| Folder | Contents |
+|---|---|
+| [`extractors/`](extractors) | Python extractors that pull the World Bank and UNHCR APIs into S3 |
+| [`infra/aws/`](infra/aws) | CloudFormation stack for the S3 bucket and IAM roles, plus a deploy script |
+| [`snowflake/`](snowflake) | Idempotent setup scripts (warehouse, roles, databases, stages, raw tables, grants) and `apply.py` |
+| [`dbt/`](dbt) | dbt project: staging, intermediate and marts |
+| [`airflow/`](airflow) | Airflow DAGs |
+| [`dashboard/`](dashboard) | Dashboard app on top of the marts |
+| [`scripts/`](scripts) | Helper scripts: scheduled daily extraction, ERD generation and the description check |
+| [`config/`](config) | Shared pipeline configuration |
+| [`docs/`](docs) | Project documentation |
 
 ## Getting started
 
