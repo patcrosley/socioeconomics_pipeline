@@ -10,13 +10,13 @@ Data moves through five layers. Each layer has one job, and rules that belong to
 raw  ->  staging  ->  intermediate  ->  marts: core  ->  marts: analytics
 ```
 
-| Layer | Job | Must not |
+| Layer | Purpose | Materialization |
 |---|---|---|
-| Raw (`socio_prod.raw`) | Six tables, one row per JSON page file from S3, loaded by Snowflake with the file name and load time. Not built by dbt. | Be queried by the dashboard. |
-| Staging | One view per raw table. Flatten the JSON, cast types, rename, trim, turn blank strings into NULL. | Filter rows or apply business logic. |
-| Intermediate | Resolve which row is current ("latest") and which entity is which (country crosswalk). Tables. | Reshape data for a particular question. |
-| Marts: core | Star schema. Dimensions and facts at the lowest useful grain. Tables. | Interpret the data beyond cleaning. |
-| Marts: analytics | Wide tables shaped for one question each. This is what the dashboard reads. Tables. | Expose source files or S3 paths. |
+| Raw (`socio_prod.raw`) | Six tables, one row per JSON page file from S3, loaded by Snowflake with the file name and load time. | Table, loaded by Snowflake and not built by dbt |
+| Staging | One model per raw table. Flatten the JSON, cast types, rename, trim, turn blank strings into NULL. | View |
+| Intermediate | Resolve which row is current ("latest") and which entity is which (country crosswalk). | Table |
+| Marts: core | Star schema. Dimensions and facts at the lowest useful grain. | Table |
+| Marts: analytics | Wide denormalised tables shaped for one question each. This is what the dashboard reads. | Table |
 
 In production each layer is built into its own schema. In development, dbt builds every model into the developer's own schema, and the sources still read the production raw tables, so there is no second raw layer to keep in sync.
 
@@ -46,13 +46,13 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 
 **Metadata.** Staging and intermediate models keep the extraction date and load time. Core dimensions carry none. Facts keep both, and analytics marts carry one `*_data_as_of` column so the dashboard can show how current the data is. The raw file name stops at staging and never reaches a mart.
 
-**SQL style.** Keywords are uppercase in models (enforced by sqlfluff). Every model is a chain of CTEs: input CTEs named by prefix (`src` only for dbt sources in staging), then `t1`, `t2` and so on, then `final`, and the file ends with `SELECT * FROM final`.
+**SQL style.** Keywords are uppercase in models (enforced by sqlfluff before every commit). Every model is a chain of CTEs with the following general convention: input CTEs named by prefix (`src` only for dbt sources in staging), then `t1`, `t2` and so on, then `final`, and the file ends with `SELECT * FROM final`.
 
 **Schemas.** A macro (`generate_schema_name`) sends models to the exact custom schema in production and to the developer's schema everywhere else.
 
 ## 3. Model catalogue
 
-### Staging (views)
+### Staging
 
 | Model | Prefix | Grain |
 |---|---|---|
@@ -65,13 +65,13 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 
 ### Seeds
 
-| Seed | Purpose |
-|---|---|
-| `country_map` | Master list of countries, territories and special entities, with ISO3 and UNHCR codes and one region taxonomy. |
-| `indicator_theme` | Theme of each indicator, generated from the extractor config. |
-| `population_type` | UNHCR population categories with a group and a forcibly-displaced flag. |
+| Seed | Prefix | Purpose |
+|---|---|---|
+| `country_map` | `cm` | Master list of countries, territories and special entities, with ISO3 and UNHCR codes and one region taxonomy. |
+| `indicator_theme` | `it` | Theme of each indicator, generated from the extractor config. |
+| `population_type` | `pt` | UNHCR population categories with a group and a forcibly-displaced flag. |
 
-### Intermediate (tables)
+### Intermediate
 
 | Model | Prefix | Grain | Purpose |
 |---|---|---|---|
@@ -79,7 +79,7 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 | `int_indicator_values_latest` | `ivl` | indicator, country, year | Newest value per key, empty values dropped. |
 | `int_population_latest` | `pl` | year, origin, asylum | Newest figures per key. |
 
-### Marts: core (tables)
+### Marts: core
 
 | Model | Prefix | Grain |
 |---|---|---|
@@ -90,9 +90,9 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 | `fct_indicator_annual` | `fia` | country, indicator, year |
 | `fct_displacement_flows` | `fdf` | year, origin, asylum, population type |
 
-### Marts: analytics (tables)
+### Marts: analytics
 
-| Model | Prefix | Grain | Question |
+| Model | Prefix | Grain | Business Question |
 |---|---|---|---|
 | `mart_country_socioeconomic_profile` | `mcsp` | country, year | What does a country look like in a given year? |
 | `mart_displacement_vs_poverty` | `mdvp` | country, year | Do poorer or more unequal countries produce more displaced people? |
@@ -101,27 +101,27 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 
 ## 4. Key design decisions
 
-**The country seed is the master list.** World Bank data mixes countries with regional and income-group aggregates, and UNHCR uses its own country codes. Instead of detecting aggregates by pattern, the project defines the countries it cares about in `country_map`, and everything else drops out in the marts by joining to `dim_country`. Staging does not filter anything.
+- **The country seed is the master list.** World Bank data mixes countries with regional and income-group aggregates, and UNHCR uses its own country codes. Instead of detecting aggregates by pattern, the project defines the countries it cares about in `country_map`, and everything else drops out in the marts by joining to `dim_country`. Staging does not filter anything.
 
-**UNHCR codes are not ISO codes.** Some collide with ISO codes for a different country (for example UNHCR `CHI` is China, ISO `CHI` is the Channel Islands). The two code systems are therefore never compared. World Bank data joins on ISO3, UNHCR data joins on the UNHCR code, and the seed holds both for each country. UNHCR also reports some entities that are not countries (unknown and stateless origin). They are kept in `dim_country` with `dc_is_special` set, so UNHCR totals stay complete, and they are excluded from country comparisons.
+- **UNHCR codes are not ISO codes.** Some collide with ISO codes for a different country (for example UNHCR `CHI` is China, ISO `CHI` is the Channel Islands). The two code systems are therefore never compared. World Bank data joins on ISO3, UNHCR data joins on the UNHCR code, and the seed holds both for each country. UNHCR also reports some entities that are not countries (unknown and stateless origin). They are kept in `dim_country` with `dc_is_special` set, so UNHCR totals stay complete, and they are excluded from country comparisons.
 
-**"Latest" means newest row per natural key.** The extractor runs daily and each extraction contains the full history, so staging holds a copy of every record for every extraction. A `latest` macro keeps the newest row per natural key, not the rows of the newest extraction day, so one failed extraction cannot make records disappear.
+- **"Latest" means newest row per natural key.** The extractor runs daily and each extraction contains the full history, so staging holds a copy of every record for every extraction. A `latest` macro keeps the newest row per natural key, not the rows of the newest extraction day, so one failed extraction cannot make records disappear.
 
-**Empty values are dropped after taking the latest.** If the newest extraction has no value for a record, an older value is not resurrected. The newest extraction decides.
+- **Empty values are dropped after taking the latest.** If the newest extraction has no value for a record, an older value is not resurrected. The newest extraction decides.
 
-**Natural keys never include dates,** which is what makes "latest per key" possible. The extraction date is part of the surrogate key in staging and intermediate models only.
+- **Natural keys never include dates,** which is what makes "latest per key" possible. The extraction date is part of the surrogate key in staging and intermediate models only.
 
-**Annual facts point to 1 January.** All facts are annual, and `dim_date` has one row per day. Facts reference the row of 1 January of their year, which avoids joining a year to 365 rows.
+- **Annual facts point to 1 January.** All facts are annual, and `dim_date` has one row per day. Facts reference the row of 1 January of their year, which avoids joining a year to 365 rows.
 
-**Empty is not zero.** A country with no UNHCR figure is not assumed to have zero refugees. Counts are only zero when the source says zero.
+- **Empty is not zero.** A country with no UNHCR figure is not assumed to have zero refugees. Counts are only zero when the source says zero.
 
-**What counts as displaced** is defined once, in `dim_population_type`. Cross-border displaced persons are refugees plus asylum-seekers who are outside their country of origin. Internally displaced persons are reported separately. Returned refugees, stateless persons and host communities are never added to a displacement total.
+- **What counts as displaced** is defined once, in `dim_population_type`. Cross-border displaced persons are refugees plus asylum-seekers who are outside their country of origin. Internally displaced persons are reported separately. Returned refugees, stateless persons and host communities are never added to a displacement total.
 
-**Rows are matched by year, from 2000.** The World Bank extraction starts in 2000, so every analytics mart starts there too, so all rows have the same potential coverage.
+- **Rows are matched by year, from 2000.** The World Bank extraction starts in 2000, so every analytics mart starts there too, so all rows have the same potential coverage.
 
-**Analytics marts are denormalised.** They carry readable names, not surrogate keys, so the dashboard needs no joins.
+- **Analytics marts are denormalised.** They carry readable names, not surrogate keys, so the dashboard needs no joins.
 
-## 5. Data quality in this layer
+## 5. Data quality
 
 Every model is tested on its keys: surrogate and natural keys are unique and not null, and the columns that define the grain are not null. On top of that:
 
@@ -132,11 +132,9 @@ Every model is tested on its keys: surrogate and natural keys are unique and not
 - **Seeds** have their own uniqueness and not-null tests.
 - **Source freshness** is a separate monitor. `dbt source freshness` warns after 30 days and errors after 90 days without a load, and it does not block `dbt build`.
 
-During development, each model's output was reconciled with its input: fact totals per population type against the intermediate model, and the flow mart against the fact for non-special countries.
-
 ## 6. Known limitations
 
-- **No revision tracking.** A revised value overwrites the earlier one. Staging keeps the history, and tracking revisions is planned for a later release.
+- **No revision tracking.** A revised value overwrites the earlier one. Staging keeps the history, and tracking revisions with SCD Type 2 is planned for a later release.
 - **Country attributes are not versioned.** `dim_country` shows current attributes only. A country that changes income group is shown with its current group for all years. Versioning is planned for a later release.
 - **Sparse indicators.** Poverty headcount and Gini exist for few country-years, and the migrant stock is published at multi-year intervals. Marts keep rows where any measure exists, so many cells are empty.
 - **Same-year matching.** `mart_displacement_vs_poverty` compares displacement and poverty of the same year only.
