@@ -1,6 +1,6 @@
-# dbt project
+# dbt
 
-Transforms raw World Bank and UNHCR data in Snowflake into a tested star schema and four analytics marts. The design, conventions and known limitations are described in [`docs/transformation.md`](../docs/transformation.md).
+The role of dbt in this project is to transform raw World Bank and UNHCR data in Snowflake into a tested star schema and four analytics marts. The design, conventions and known limitations are described in [`docs/transformation.md`](../docs/transformation.md). This document, on the other hand, focuses on the dbt setup, commands and directory layout.
 
 ## Setup
 
@@ -46,4 +46,4 @@ Model file names start with `stg_`, `int_`, `dim_`, `fct_` or `mart_`, which is 
 ## Seeds
 
 - `indicator_theme.csv` is generated from `config/indicators.yml` of the extractor. Regenerate it when an indicator is added or removed.
-- `country_map.csv` is edited by hand. UNHCR codes and ISO codes are different systems and must never be mixed, see the design document.
+- `country_map.csv` is edited by hand. UNHCR codes and ISO codes are different systems and must never be mixed. See the design document.
