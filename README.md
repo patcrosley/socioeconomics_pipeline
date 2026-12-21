@@ -1,6 +1,6 @@
 # World Bank & UNHCR Socioeconomics Pipeline
 
-An end-to-end data pipeline that brings together World Bank and UNHCR data to answer one question:
+An **end-to-end data pipeline** that brings together World Bank and UNHCR data via API to answer one question:
 
 > **How do poverty, inequality, and forced displacement relate across countries and over time, and how reliable is the underlying data?**
 
@@ -15,7 +15,7 @@ The pipeline extracts data from public APIs, stores it as raw JSON in S3, loads 
 
 ## Architecture
 
-![Architecture](docs/img/architecture.svg)
+![Architecture](docs/img/architecture.png)
 
 - **Raw layer:** files land in S3 unchanged and are loaded into Snowflake as `VARIANT` payloads with load metadata (`_source_file`, `_extract_dt`, `_loaded_at`, …), so every row can be traced back to the file it came from.
 - **Transformation:** dbt builds `staging` (cleaned, typed views), `intermediate` (joined and reshaped views) and `marts` (analysis-ready tables).
