@@ -20,7 +20,7 @@ raw  ->  staging  ->  intermediate  ->  marts: core  ->  marts: analytics
 
 In production each layer is built into its own schema. In development, dbt builds every model into the developer's own schema, and the sources still read the production raw tables, so there is no second raw layer to keep in sync.
 
-### Entity relationship diagrams
+### Entity relationship diagrams (ERD)
 
 Generated from the `relationships` tests with `dbterd`, by `scripts/make_erds.ps1`.
 
@@ -39,9 +39,9 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 
 - **Every column carries its model's prefix,** including metadata columns, so joins with `SELECT *` never produce name clashes.
 
-- **Keys.**
-    - `<prefix>_nk` is the natural key. A single column is used as is, and a composite key joins its columns with an underscore. It never contains the extraction date.
-    - `<prefix>_sk` is the surrogate key, generated with `dbt_utils.generate_surrogate_key`. In staging and intermediate models it hashes the natural key together with the extraction date, because those models hold every extraction. In marts it hashes the natural key alone, because a mart holds one current row per key.
+- **Keys:**
+    - `<prefix>_nk` is the **natural key**. A single column is used as is, and a composite key joins its columns with an underscore. It never contains the extraction date.
+    - `<prefix>_sk` is the **surrogate key**, generated with `dbt_utils.generate_surrogate_key`. In staging and intermediate models it hashes the natural key together with the extraction date, because those models hold every extraction. In marts it hashes the natural key alone, because a mart holds one current row per key.
 - Foreign keys in facts are named `<fact prefix>_<dimension prefix>_sk`, for example `fia_dc_sk`, or `fdf_origin_dc_sk` where one dimension plays two roles.
 
 - **Metadata.** Staging and intermediate models keep the extraction date and load time. Core dimensions carry none. Facts keep both, and analytics marts carry one `*_data_as_of` column so the dashboard can show how current the data is. The raw file name stops at staging and never reaches a mart.
