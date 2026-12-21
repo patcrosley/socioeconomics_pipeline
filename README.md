@@ -1,4 +1,4 @@
-# socioeconomics_pipeline
+# World Bank & UNHCR Socioeconomics Pipeline
 
 An end-to-end data pipeline that brings together World Bank and UNHCR data to answer one question:
 
@@ -15,13 +15,7 @@ The pipeline extracts data from public APIs, stores it as raw JSON in S3, loads 
 
 ## Architecture
 
-```
-World Bank API ─┐
-                ├─► extractors ─► S3 (raw JSON) ─► Snowflake RAW ─► dbt ─► marts ─► dashboard
-UNHCR API ──────┘                                                  (staging → intermediate → marts)
-
-                         └──────────────── orchestrated by Airflow ────────────────┘
-```
+![Architecture](docs/img/architecture.svg)
 
 - **Raw layer:** files land in S3 unchanged and are loaded into Snowflake as `VARIANT` payloads with load metadata (`_source_file`, `_extract_dt`, `_loaded_at`, …), so every row can be traced back to the file it came from.
 - **Transformation:** dbt builds `staging` (cleaned, typed views), `intermediate` (joined and reshaped views) and `marts` (analysis-ready tables).
