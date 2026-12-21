@@ -14,58 +14,48 @@ Other layers are reported but do not fail the check.
 
 import json
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 TARGET = Path(__file__).resolve().parent.parent / "dbt" / "target"
-MART_PREFIXES = ("dim_", "fct_", "mart_")
+LAYERS = {"stg_": "staging", "int_": "intermediate", "dim_": "marts", "fct_": "marts", "mart_": "marts"}
 
 
-def layer(name: str, resource_type: str) -> str:
-    if resource_type == "seed":
+def layer(node: dict) -> str:
+    if node["resource_type"] == "seed":
         return "seeds"
-    if name.startswith("stg_"):
-        return "staging"
-    if name.startswith("int_"):
-        return "intermediate"
-    if name.startswith(MART_PREFIXES):
-        return "marts"
-    return "other"
+    return next((group for prefix, group in LAYERS.items() if node["name"].startswith(prefix)), "other")
 
 
 def main() -> int:
     manifest = json.loads((TARGET / "manifest.json").read_text(encoding="utf-8"))
     catalog_path = TARGET / "catalog.json"
     if catalog_path.exists():
-        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))["nodes"]
     else:
-        catalog = {"nodes": {}}
+        catalog = {}
         print("note: no target/catalog.json, so only columns declared in YAML are checked\n")
 
-    missing: dict[str, list[str]] = {}
-    totals: dict[str, int] = {}
-
+    checked = defaultdict(list)  # layer -> [(item, description)]
     for unique_id, node in manifest["nodes"].items():
         if node["resource_type"] not in ("model", "seed"):
             continue
-        group = layer(node["name"], node["resource_type"])
-        documented = {name: col.get("description", "") for name, col in node.get("columns", {}).items()}
-        catalog_columns = catalog["nodes"].get(unique_id, {}).get("columns", {})
-        column_names = {name.lower() for name in catalog_columns} | {name.lower() for name in documented}
+        columns = {name.lower(): col.get("description", "") for name, col in node["columns"].items()}
+        for name in catalog.get(unique_id, {}).get("columns", {}):
+            columns.setdefault(name.lower(), "")
 
-        totals[group] = totals.get(group, 0) + 1 + len(column_names)
-        if not node.get("description", "").strip():
-            missing.setdefault(group, []).append(node["name"])
-        for column in sorted(column_names):
-            if not documented.get(column, "").strip():
-                missing.setdefault(group, []).append(f"{node['name']}.{column}")
+        items = checked[layer(node)]
+        items.append((node["name"], node.get("description", "")))
+        items += [(f"{node['name']}.{name}", desc) for name, desc in sorted(columns.items())]
 
-    for group in sorted(totals):
-        gaps = missing.get(group, [])
-        print(f"{group}: {totals[group] - len(gaps)}/{totals[group]} documented")
-        for item in gaps:
+    failed = False
+    for group, items in sorted(checked.items()):
+        missing = [item for item, desc in items if not desc.strip()]
+        print(f"{group}: {len(items) - len(missing)}/{len(items)} documented")
+        for item in missing:
             print(f"  missing: {item}")
-
-    return 1 if missing.get("marts") else 0
+        failed = failed or (group == "marts" and bool(missing))
+    return int(failed)
 
 
 if __name__ == "__main__":

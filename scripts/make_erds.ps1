@@ -5,7 +5,7 @@
 #
 # dbterd reads target/manifest.json and target/catalog.json. dbt 2.x (Fusion) writes the catalog
 # only when asked with --write-catalog, and dbt docs generate ignores that flag, so the script
-# runs dbt compile --write-catalog instead. Without the catalog every column type is "unknown".
+# runs dbt compile --write-catalog instead. Without the catalog every column type would be "unknown".
 
 $ErrorActionPreference = 'Stop'
 
