@@ -1,0 +1,47 @@
+models:
+  - name: mart_country_socioeconomic_profile
+    description: Country profile per year, with indicators and displacement measures. Rows exist when any source has data.
+    columns:
+      - name: mcsp_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: mcsp_nk
+        data_tests:
+          - unique
+          - not_null
+      - name: mcsp_country_iso3
+        data_tests:
+          - not_null
+      - name: mcsp_year
+        data_tests:
+          - not_null
+      - name: mcsp_refugees_originating
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: mcsp_refugees_hosted
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: mcsp_idps
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: mcsp_refugees_originating_per_100k
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                max_value: 100000
+              config:
+                severity: warn
+      - name: mcsp_refugees_hosted_per_100k
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                max_value: 100000
+              config:
+                severity: warn
