@@ -1,52 +1,48 @@
 models:
   - name: dim_country
-    description: One row per country, territory or special entity. Single source of country attributes for all facts and marts.
+    description: One row per country, territory or special entity (unknown or stateless origin). Single source of country attributes for all facts and marts. Built from the country seed, so aggregates such as regions are excluded by construction.
     columns:
       - name: dc_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: dc_nk
+        description: ISO3 code of the country, or the UNHCR code for entities without an ISO3 code.
         data_tests:
           - unique
           - not_null
       - name: dc_country_iso3
+        description: ISO 3166-1 alpha-3 code. Empty for special entities. Used to join World Bank data.
         data_tests:
           - unique:
               config:
                 where: "dc_country_iso3 IS NOT NULL"
       - name: dc_unhcr_code
+        description: UNHCR country code. Empty for territories that UNHCR does not report. UNHCR codes can differ from ISO codes, so this column is used to join UNHCR data.
         data_tests:
           - unique:
               config:
                 where: "dc_unhcr_code IS NOT NULL"
       - name: dc_country_name
+        description: Country name, from the World Bank where available, otherwise from UNHCR.
         data_tests:
           - not_null
       - name: dc_region
+        description: Region from the project's country seed, using World Bank region names for both data sources.
         data_tests:
           - not_null
-
-  - name: dim_date
-    description: One row per calendar day from 1951. Annual facts point to 1 January of their year.
-    columns:
-      - name: dd_sk
-        data_tests:
-          - unique
-          - not_null
-      - name: dd_nk
-        data_tests:
-          - unique
-          - not_null
-      - name: dd_date
-        data_tests:
-          - not_null
-      - name: dd_year
-        data_tests:
-          - not_null
+      - name: dc_income_level_name
+        description: World Bank income classification. Empty for entities without a classification.
+      - name: dc_is_special
+        description: True for entities that are not countries, such as unknown or stateless origin. Exclude them from country comparisons.
+      - name: dc_in_worldbank
+        description: True if the country is present in the World Bank country list.
+      - name: dc_in_unhcr
+        description: True if the country is present in the UNHCR country list.
 
   - name: dim_indicator
-    description: One row per World Bank indicator with its theme, readable name and source description.
+    description: One row per World Bank indicator, with its theme, name and source description.
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
@@ -55,23 +51,66 @@ models:
             severity: warn
     columns:
       - name: di_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: di_nk
+        description: World Bank indicator code.
         data_tests:
           - unique
           - not_null
       - name: di_indicator_code
+        description: World Bank indicator code, for example SP.POP.TOTL.
         data_tests:
           - unique
           - not_null
       - name: di_indicator_name
+        description: Full indicator name as published by the World Bank, including its unit.
         data_tests:
           - not_null
       - name: di_theme
+        description: Project theme of the indicator (poverty, inequality, migration, economy, demographics, labour). Comes from the indicator theme seed.
         data_tests:
           - not_null
+      - name: di_source_note
+        description: Description of the indicator from the World Bank.
+      - name: di_source_organization
+        description: Organisation that produces the underlying data, as listed by the World Bank.
+
+  - name: dim_date
+    description: One row per calendar day from 1951 to the end of the current year. Annual facts point to 1 January of their year.
+    columns:
+      - name: dd_sk
+        description: "{{ doc('col_sk') }}"
+        data_tests:
+          - unique
+          - not_null
+      - name: dd_nk
+        description: The date itself.
+        data_tests:
+          - unique
+          - not_null
+      - name: dd_date
+        description: Calendar date.
+        data_tests:
+          - not_null
+      - name: dd_year
+        description: Calendar year.
+        data_tests:
+          - not_null
+      - name: dd_quarter
+        description: Calendar quarter, 1 to 4.
+      - name: dd_month
+        description: Calendar month, 1 to 12.
+      - name: dd_month_name
+        description: Full month name.
+      - name: dd_day_of_week
+        description: ISO day of the week, 1 for Monday to 7 for Sunday.
+      - name: dd_decade
+        description: First year of the decade, for example 2010.
+      - name: dd_is_year_start
+        description: True for 1 January. Annual facts reference this row.
 
   - name: dim_population_type
     description: UNHCR population categories, with a group and a flag that marks forcibly displaced types.
@@ -81,42 +120,51 @@ models:
             compare_model: ref('population_type')
     columns:
       - name: dpt_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: dpt_nk
+        description: Population type code, for example refugees.
         data_tests:
           - unique
           - not_null
       - name: dpt_code
+        description: Population type code, for example refugees.
         data_tests:
           - unique
           - not_null
       - name: dpt_name
+        description: Readable name of the population type.
         data_tests:
           - not_null
       - name: dpt_group
+        description: Group of the type, either Cross-border, Internal, Stateless or Other.
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: ['Cross-border', 'Internal', 'Stateless', 'Other']
       - name: dpt_is_forcibly_displaced
+        description: True if people of this type count as forcibly displaced. False for returnees, stateless persons and host communities, so they are never added to displacement totals by mistake.
         data_tests:
           - not_null
 
   - name: fct_indicator_annual
-    description: One current value per country, indicator and year, with keys to the dimensions. Not revision-aware.
+    description: One current value per country, indicator and year, with keys to the dimensions. Not revision-aware, so a revised value replaces the earlier one.
     columns:
       - name: fia_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: fia_nk
+        description: Indicator code, country ISO3 code and year joined with underscores.
         data_tests:
           - unique
           - not_null
       - name: fia_dc_sk
+        description: Key of the country in dim_country.
         data_tests:
           - not_null
           - relationships:
@@ -124,6 +172,7 @@ models:
                 to: ref('dim_country')
                 field: dc_sk
       - name: fia_di_sk
+        description: Key of the indicator in dim_indicator.
         data_tests:
           - not_null
           - relationships:
@@ -131,6 +180,7 @@ models:
                 to: ref('dim_indicator')
                 field: di_sk
       - name: fia_dd_sk
+        description: Key of 1 January of the observation year in dim_date.
         data_tests:
           - not_null
           - relationships:
@@ -138,21 +188,29 @@ models:
                 to: ref('dim_date')
                 field: dd_sk
       - name: fia_value
+        description: Value of the indicator. The unit depends on the indicator, see dim_indicator.
         data_tests:
           - not_null
-  
+      - name: fia_extract_dt
+        description: "{{ doc('col_extract_dt') }}"
+      - name: fia_loaded_at
+        description: "{{ doc('col_loaded_at') }}"
+
   - name: fct_displacement_flows
-    description: UNHCR population figures per year, country of origin, country of asylum and population type. Not revision-aware.
+    description: UNHCR population figures per year, country of origin, country of asylum and population type. Internally displaced persons appear with the same country as origin and asylum. Not revision-aware.
     columns:
       - name: fdf_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: fdf_nk
+        description: Year, origin code, asylum code and population type joined with underscores.
         data_tests:
           - unique
           - not_null
       - name: fdf_origin_dc_sk
+        description: Key of the country of origin in dim_country.
         data_tests:
           - not_null
           - relationships:
@@ -160,6 +218,7 @@ models:
                 to: ref('dim_country')
                 field: dc_sk
       - name: fdf_asylum_dc_sk
+        description: Key of the country of asylum in dim_country.
         data_tests:
           - not_null
           - relationships:
@@ -167,6 +226,7 @@ models:
                 to: ref('dim_country')
                 field: dc_sk
       - name: fdf_dpt_sk
+        description: Key of the population type in dim_population_type.
         data_tests:
           - not_null
           - relationships:
@@ -174,15 +234,23 @@ models:
                 to: ref('dim_population_type')
                 field: dpt_sk
       - name: fdf_dd_sk
+        description: Key of 1 January of the reporting year in dim_date.
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: dd_sk
+      - name: fdf_is_within_country
+        description: True when origin and asylum country are the same, as for internally displaced persons. Exclude these rows when counting refugees hosted or produced.
       - name: fdf_persons
+        description: Number of persons of this type. Zero means UNHCR reported zero. Types without a figure have no row.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: fdf_extract_dt
+        description: "{{ doc('col_extract_dt') }}"
+      - name: fdf_loaded_at
+        description: "{{ doc('col_loaded_at') }}"

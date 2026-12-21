@@ -1,41 +1,63 @@
 models:
   - name: int_country_crosswalk
-    description: One row per country or special entity in the country_map seed, with flags showing whether it was found in World Bank and UNHCR.
+    description: One row per country or special entity in the country seed, with flags showing whether it was found in the World Bank and UNHCR country lists. The seed is the master list, so unmatched codes are shown, never dropped.
     columns:
       - name: cc_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: cc_nk
+        description: ISO3 code, or the UNHCR code for entities without an ISO3 code.
         data_tests:
           - unique
           - not_null
       - name: cc_country_iso3
+        description: ISO3 code from the seed. Empty for special entities.
         data_tests:
           - unique:
               config:
                 where: "cc_country_iso3 IS NOT NULL"
       - name: cc_unhcr_code
+        description: UNHCR code from the seed. Empty for territories UNHCR does not report.
         data_tests:
           - unique:
               config:
                 where: "cc_unhcr_code IS NOT NULL"
       - name: cc_region
+        description: Region from the seed.
         data_tests:
           - not_null
+      - name: cc_is_special
+        description: True for entities that are not countries.
+      - name: cc_country_name
+        description: Name from the World Bank where present, otherwise from UNHCR.
+      - name: cc_income_level_name
+        description: World Bank income classification, taken from the latest World Bank country record.
+      - name: cc_in_worldbank
+        description: True if the code matched a World Bank country record.
+      - name: cc_in_unhcr
+        description: True if the code matched a UNHCR country record.
+      - name: cc_extract_dt
+        description: Latest extraction date of the World Bank and UNHCR country records used.
+      - name: cc_loaded_at
+        description: "{{ doc('col_loaded_at') }}"
 
   - name: int_indicator_values_latest
-    description: Current value per indicator, country and year, taken from the newest extraction. Null values are dropped.
+    description: Current value per indicator, country and year, taken from the newest extraction of each. Rows whose latest value is empty are dropped. Aggregates such as regions are still present here and are removed in the marts.
     columns:
       - name: ivl_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: ivl_nk
+        description: "{{ doc('col_nk') }}"
         data_tests:
           - unique
           - not_null
       - name: ivl_indicator_code
+        description: World Bank indicator code.
         data_tests:
           - not_null
           - relationships:
@@ -44,28 +66,40 @@ models:
                 field: wid_indicator_code
               config:
                 severity: warn
+      - name: ivl_country_iso3
+        description: ISO3 code reported by the World Bank. Empty for four income-group aggregates.
       - name: ivl_year
+        description: Year of the observation.
         data_tests:
           - not_null
       - name: ivl_value
+        description: Latest value of the indicator. Never empty in this model.
         data_tests:
           - not_null
-  
+      - name: ivl_extract_dt
+        description: "{{ doc('col_extract_dt') }}"
+      - name: ivl_loaded_at
+        description: "{{ doc('col_loaded_at') }}"
+
   - name: int_population_latest
-    description: Current UNHCR population figures per year, country of origin and country of asylum, taken from the newest extraction.
+    description: Current UNHCR population figures per year, country of origin and country of asylum, taken from the newest extraction of each. Country codes are UNHCR codes, which can differ from ISO codes. Counts can be empty when a category was not reported.
     columns:
       - name: pl_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: pl_nk
+        description: "{{ doc('col_nk') }}"
         data_tests:
           - unique
           - not_null
       - name: pl_year
+        description: Reporting year.
         data_tests:
           - not_null
       - name: pl_coo_code
+        description: UNHCR code of the country of origin.
         data_tests:
           - not_null
           - relationships:
@@ -75,6 +109,7 @@ models:
               config:
                 severity: warn
       - name: pl_coa_code
+        description: UNHCR code of the country of asylum.
         data_tests:
           - not_null
           - relationships:
@@ -84,12 +119,32 @@ models:
               config:
                 severity: warn
       - name: pl_refugees
+        description: Refugees. Empty if not reported.
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: pl_asylum_seekers
+        description: Asylum-seekers. Empty if not reported.
+      - name: pl_returned_refugees
+        description: Refugees who returned to their country of origin during the year.
       - name: pl_idps
+        description: Internally displaced persons.
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: pl_returned_idps
+        description: Internally displaced persons who returned home during the year.
+      - name: pl_stateless
+        description: Stateless persons.
+      - name: pl_ooc
+        description: Others of concern to UNHCR.
+      - name: pl_oip
+        description: Other people in need of international protection.
+      - name: pl_hst
+        description: Host community members.
+      - name: pl_extract_dt
+        description: "{{ doc('col_extract_dt') }}"
+      - name: pl_loaded_at
+        description: "{{ doc('col_loaded_at') }}"

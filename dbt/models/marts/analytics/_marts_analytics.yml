@@ -1,37 +1,71 @@
 models:
   - name: mart_country_socioeconomic_profile
-    description: Country profile per year, with indicators and displacement measures. Rows exist when any source has data.
+    description: Country profile per year. One row per country and year from 2000 where any source has data, with the socioeconomic indicators side by side and the displacement measures originating from and hosted by the country. Real countries only.
     columns:
       - name: mcsp_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: mcsp_nk
+        description: Country ISO3 code and year joined with an underscore.
         data_tests:
           - unique
           - not_null
       - name: mcsp_country_iso3
+        description: ISO3 code of the country.
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_country')
+                field: dc_country_iso3
+      - name: mcsp_country_name
+        description: Country name.
+      - name: mcsp_region
+        description: Region of the country.
+      - name: mcsp_income_level_name
+        description: World Bank income classification of the country. Empty when unclassified.
       - name: mcsp_year
+        description: "Calendar year. {{ doc('def_year_range') }}"
         data_tests:
           - not_null
+      - name: mcsp_population
+        description: Total population.
+      - name: mcsp_poverty_headcount_pct
+        description: "{{ doc('def_poverty_headcount') }}"
+      - name: mcsp_gini
+        description: "{{ doc('def_gini') }}"
+      - name: mcsp_top10_income_share
+        description: "{{ doc('def_top10_share') }}"
+      - name: mcsp_gdp_per_capita_ppp
+        description: Gross domestic product per person, adjusted for purchasing power, in constant international dollars.
+      - name: mcsp_unemployment_pct
+        description: Unemployment as a percentage of the labour force, modelled ILO estimate.
+      - name: mcsp_remittances_pct_gdp
+        description: Personal remittances received, as a percentage of GDP.
+      - name: mcsp_migrant_stock
+        description: Number of international migrants living in the country. Published at multi-year intervals, so most years are empty.
       - name: mcsp_refugees_originating
+        description: "Cross-border displaced persons originating from the country. {{ doc('def_cross_border_displaced') }} {{ doc('def_null_not_zero') }}"
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
       - name: mcsp_refugees_hosted
+        description: "Cross-border displaced persons hosted by the country. {{ doc('def_cross_border_displaced') }} {{ doc('def_null_not_zero') }}"
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
       - name: mcsp_idps
+        description: Internally displaced persons in the country, as reported by UNHCR.
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
       - name: mcsp_refugees_originating_per_100k
+        description: "Cross-border displaced persons originating from the country. {{ doc('def_per_100k') }}"
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
@@ -39,25 +73,30 @@ models:
               config:
                 severity: warn
       - name: mcsp_refugees_hosted_per_100k
+        description: "Cross-border displaced persons hosted by the country. {{ doc('def_per_100k') }}"
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 max_value: 100000
               config:
                 severity: warn
+      - name: mcsp_data_as_of
+        description: "{{ doc('col_data_as_of') }}"
 
   - name: mart_displacement_vs_poverty
-    description: Country-year pairs of displacement originating from a country and its poverty or inequality measures. Same-year matching only.
+    description: Country-year pairs of displacement originating from a country and its poverty or inequality measures, for comparing the two. A row exists only when both a displacement rate and at least one poverty or inequality measure are available for the same year. Countries without UNHCR origin figures are therefore absent, not shown at zero. The data shows association, not cause.
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "mdvp_displaced_per_100k IS NOT NULL AND (mdvp_poverty_headcount_pct IS NOT NULL OR mdvp_gini IS NOT NULL OR mdvp_top10_income_share IS NOT NULL)"
     columns:
       - name: mdvp_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: mdvp_nk
+        description: Same as the natural key of the country profile row it comes from.
         data_tests:
           - unique
           - not_null
@@ -66,22 +105,51 @@ models:
                 to: ref('mart_country_socioeconomic_profile')
                 field: mcsp_nk
       - name: mdvp_country_iso3
+        description: ISO3 code of the country.
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_country')
+                field: dc_country_iso3
+      - name: mdvp_country_name
+        description: Country name.
+      - name: mdvp_region
+        description: Region of the country.
+      - name: mdvp_income_level_name
+        description: World Bank income classification of the country.
       - name: mdvp_year
+        description: Calendar year of both the displacement and the poverty figures.
         data_tests:
           - not_null
+      - name: mdvp_poverty_headcount_pct
+        description: "{{ doc('def_poverty_headcount') }}"
+      - name: mdvp_gini
+        description: "{{ doc('def_gini') }}"
+      - name: mdvp_top10_income_share
+        description: "{{ doc('def_top10_share') }}"
+      - name: mdvp_gdp_per_capita_ppp
+        description: Gross domestic product per person, adjusted for purchasing power, in constant international dollars.
+      - name: mdvp_population
+        description: Total population.
       - name: mdvp_refugees_originating
+        description: "Cross-border displaced persons originating from the country. {{ doc('def_cross_border_displaced') }}"
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
       - name: mdvp_idps
+        description: Internally displaced persons in the country.
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: mdvp_refugees_originating_per_100k
+        description: "Cross-border displaced persons originating from the country. {{ doc('def_per_100k') }}"
+      - name: mdvp_idps_per_100k
+        description: "Internally displaced persons in the country. {{ doc('def_per_100k') }}"
       - name: mdvp_displaced_per_100k
+        description: "Cross-border displaced persons originating from the country plus internally displaced persons, when at least one of the two is reported. {{ doc('def_per_100k') }}"
         data_tests:
           - not_null
           - dbt_utils.accepted_range:
@@ -90,85 +158,139 @@ models:
                 max_value: 100000
               config:
                 severity: warn
+      - name: mdvp_data_as_of
+        description: "{{ doc('col_data_as_of') }}"
 
   - name: mart_origin_country_conditions
-    description: Cross-border flows (refugees and asylum-seekers) per origin country, asylum country and year, with the origin country's socioeconomic conditions. Flows from or to special entities are excluded.
+    description: Cross-border flows (refugees and asylum-seekers) per origin country, asylum country and year from 2000, with the origin country's socioeconomic conditions for that year. Flows whose origin has no condition data are kept, with empty conditions.
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "mocc_origin_iso3 <> mocc_asylum_iso3"
     columns:
       - name: mocc_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: mocc_nk
+        description: Origin ISO3 code, asylum ISO3 code and year joined with underscores.
         data_tests:
           - unique
           - not_null
       - name: mocc_origin_iso3
+        description: ISO3 code of the country of origin.
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_country')
                 field: dc_country_iso3
+      - name: mocc_origin_name
+        description: Name of the country of origin.
+      - name: mocc_origin_region
+        description: Region of the country of origin.
+      - name: mocc_origin_income_level_name
+        description: World Bank income classification of the country of origin.
       - name: mocc_asylum_iso3
+        description: ISO3 code of the country of asylum.
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_country')
                 field: dc_country_iso3
+      - name: mocc_asylum_name
+        description: Name of the country of asylum.
+      - name: mocc_asylum_region
+        description: Region of the country of asylum.
+      - name: mocc_asylum_income_level_name
+        description: World Bank income classification of the country of asylum.
       - name: mocc_year
+        description: Calendar year of the flow.
         data_tests:
           - not_null
-      - name: mocc_persons_total
-        data_tests:
-          - not_null
-          - dbt_utils.accepted_range:
-              arguments:
-                min_value: 0
       - name: mocc_refugees
+        description: Refugees from the origin country in the asylum country.
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
       - name: mocc_asylum_seekers
+        description: Asylum-seekers from the origin country in the asylum country.
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: mocc_persons_total
+        description: "Refugees plus asylum-seekers. {{ doc('def_flow_scope') }}"
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: mocc_origin_population
+        description: Total population of the origin country in the same year.
+      - name: mocc_origin_poverty_headcount_pct
+        description: "Poverty headcount ratio of the origin country. {{ doc('def_poverty_headcount') }}"
+      - name: mocc_origin_gini
+        description: "Gini index of the origin country. {{ doc('def_gini') }}"
+      - name: mocc_origin_gdp_per_capita_ppp
+        description: Gross domestic product per person of the origin country, adjusted for purchasing power, in constant international dollars.
+      - name: mocc_origin_unemployment_pct
+        description: Unemployment of the origin country as a percentage of the labour force, modelled ILO estimate.
+      - name: mocc_origin_remittances_pct_gdp
+        description: Personal remittances received by the origin country, as a percentage of GDP.
+      - name: mocc_data_as_of
+        description: "{{ doc('col_data_as_of') }}"
 
   - name: mart_inequality_trends
-    description: Inequality indicators per country and year, with the change since the previous observed value. Observations are irregular, so changes span several years.
+    description: Inequality indicators per country, indicator and year from 2000, with the change since the previous observed value. Observations are irregular, so changes can span several years. Indicators are selected by the inequality theme, so a new inequality indicator appears without a model change.
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "(mit_previous_value IS NULL) = (mit_years_since_previous IS NULL)"
     columns:
       - name: mit_sk
+        description: "{{ doc('col_sk') }}"
         data_tests:
           - unique
           - not_null
       - name: mit_nk
+        description: Country ISO3 code, indicator code and year joined with underscores.
         data_tests:
           - unique
           - not_null
       - name: mit_country_iso3
+        description: ISO3 code of the country.
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_country')
+                field: dc_country_iso3
+      - name: mit_country_name
+        description: Country name.
+      - name: mit_region
+        description: Region of the country.
+      - name: mit_income_level_name
+        description: World Bank income classification of the country.
       - name: mit_indicator_code
+        description: World Bank indicator code.
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_indicator')
                 field: di_indicator_code
+      - name: mit_indicator_name
+        description: Full indicator name, including its unit.
       - name: mit_year
+        description: Year of the observation.
         data_tests:
           - not_null
       - name: mit_value
+        description: Observed value of the indicator on a scale from 0 to 100. A higher value means more inequality for both current indicators.
         data_tests:
           - not_null
           - dbt_utils.accepted_range:
@@ -177,8 +299,19 @@ models:
                 max_value: 100
               config:
                 severity: warn
+      - name: mit_previous_year
+        description: Year of the previous observation of the same indicator in the same country. Empty for the first observation.
+      - name: mit_previous_value
+        description: Value at the previous observation. Empty for the first observation.
       - name: mit_years_since_previous
+        description: Number of years between the previous observation and this one.
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 1
+      - name: mit_change
+        description: Value minus the previous value, in the unit of the indicator.
+      - name: mit_change_per_year
+        description: Change divided by the years since the previous observation, so gaps of different length can be compared.
+      - name: mit_data_as_of
+        description: "{{ doc('col_data_as_of') }}"
