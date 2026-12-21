@@ -1,0 +1,62 @@
+"int_country_crosswalk": {
+  shape: sql-table
+  "cc_sk": text
+  "cc_nk": text
+  "cc_country_iso3": text
+  "cc_unhcr_code": text
+  "cc_region": text
+  "cc_is_special": boolean
+  "cc_country_name": text
+  "cc_income_level_name": text
+  "cc_in_worldbank": boolean
+  "cc_in_unhcr": boolean
+  "cc_extract_dt": date
+  "cc_loaded_at": timestamp_ltz
+}
+"int_indicator_values_latest": {
+  shape: sql-table
+  "ivl_sk": text
+  "ivl_nk": text
+  "ivl_indicator_code": text
+  "ivl_country_iso3": text
+  "ivl_year": number
+  "ivl_value": float
+  "ivl_extract_dt": date
+  "ivl_loaded_at": timestamp_ltz
+}
+"int_population_latest": {
+  shape: sql-table
+  "pl_sk": text
+  "pl_nk": text
+  "pl_year": number
+  "pl_coo_code": text
+  "pl_coa_code": text
+  "pl_refugees": number
+  "pl_asylum_seekers": number
+  "pl_returned_refugees": number
+  "pl_idps": number
+  "pl_returned_idps": number
+  "pl_stateless": number
+  "pl_ooc": number
+  "pl_oip": number
+  "pl_hst": number
+  "pl_extract_dt": date
+  "pl_loaded_at": timestamp_ltz
+}
+"stg_worldbank__indicator_definitions": {
+  shape: sql-table
+  "wid_sk": text
+  "wid_nk": text
+  "wid_indicator_code": text
+  "wid_indicator_name": text
+  "wid_source_id": text
+  "wid_source_name": text
+  "wid_source_note": text
+  "wid_source_organization": text
+  "wid_extract_dt": date
+  "wid_loaded_at": timestamp_ltz
+  "wid_source_file": text
+}
+"int_indicator_values_latest" -> "stg_worldbank__indicator_definitions": "ivl_indicator_code = wid_indicator_code"
+"int_population_latest" -> "int_country_crosswalk": "pl_coa_code = cc_unhcr_code"
+"int_population_latest" -> "int_country_crosswalk": "pl_coo_code = cc_unhcr_code"

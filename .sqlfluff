@@ -13,6 +13,12 @@ extended_capitalisation_policy = lower
 [sqlfluff:rules:capitalisation.functions]
 extended_capitalisation_policy = upper
 
+[sqlfluff:templater:jinja]
+# lint-only stubs for dbt package macros (e.g. dbt_utils.generate_surrogate_key)
+library_path = dbt/sqlfluff_libs
+# project macros (e.g. latest) so models that call them can be templated
+load_macros_from_path = dbt/macros
+
 [sqlfluff:indentation]
 tab_space_size = 4
 

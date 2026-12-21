@@ -1,0 +1,76 @@
+"dim_country": {
+  shape: sql-table
+  "dc_sk": text
+  "dc_nk": text
+  "dc_country_iso3": text
+  "dc_unhcr_code": text
+  "dc_country_name": text
+  "dc_region": text
+  "dc_income_level_name": text
+  "dc_is_special": boolean
+  "dc_in_worldbank": boolean
+  "dc_in_unhcr": boolean
+}
+"dim_date": {
+  shape: sql-table
+  "dd_sk": text
+  "dd_nk": date
+  "dd_date": date
+  "dd_year": number
+  "dd_quarter": number
+  "dd_month": number
+  "dd_month_name": text
+  "dd_day_of_week": number
+  "dd_decade": number
+  "dd_is_year_start": boolean
+}
+"dim_indicator": {
+  shape: sql-table
+  "di_sk": text
+  "di_nk": text
+  "di_indicator_code": text
+  "di_indicator_name": text
+  "di_theme": text
+  "di_source_note": text
+  "di_source_organization": text
+}
+"dim_population_type": {
+  shape: sql-table
+  "dpt_sk": text
+  "dpt_nk": text
+  "dpt_code": text
+  "dpt_name": text
+  "dpt_group": text
+  "dpt_is_forcibly_displaced": boolean
+}
+"fct_displacement_flows": {
+  shape: sql-table
+  "fdf_sk": text
+  "fdf_nk": text
+  "fdf_origin_dc_sk": text
+  "fdf_asylum_dc_sk": text
+  "fdf_dpt_sk": text
+  "fdf_dd_sk": text
+  "fdf_is_within_country": boolean
+  "fdf_persons": number
+  "fdf_extract_dt": date
+  "fdf_loaded_at": timestamp_ltz
+}
+"fct_indicator_annual": {
+  shape: sql-table
+  "fia_sk": text
+  "fia_nk": text
+  "fia_dc_sk": text
+  "fia_di_sk": text
+  "fia_dd_sk": text
+  "fia_value": float
+  "fia_extract_dt": date
+  "fia_loaded_at": timestamp_ltz
+}
+"fct_displacement_flows" -> "dim_country": "fdf_asylum_dc_sk = dc_sk"
+"fct_displacement_flows" -> "dim_date": "fdf_dd_sk = dd_sk"
+"fct_displacement_flows" -> "dim_population_type": "fdf_dpt_sk = dpt_sk"
+"fct_displacement_flows" -> "dim_country": "fdf_origin_dc_sk = dc_sk"
+"fct_indicator_annual" -> "dim_country": "fia_dc_sk = dc_sk"
+"fct_indicator_annual" -> "dim_date": "fia_dd_sk = dd_sk"
+"fct_indicator_annual" -> "dim_indicator": "fia_di_sk = di_sk"

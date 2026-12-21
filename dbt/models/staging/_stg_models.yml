@@ -1,0 +1,292 @@
+models:
+  - name: stg_worldbank__indicator_values
+    description: World Bank indicator values per indicator, country and year, one row per extraction. Values are cast to numbers and blank strings are turned into empty values. No rows are filtered, so aggregates such as regions and empty values are still present. Use the intermediate layer for current values.
+    columns:
+      - name: wiv_sk
+        description: "{{ doc('col_sk') }}"
+        data_tests:
+          - unique
+          - not_null
+      - name: wiv_nk
+        description: "Indicator code, World Bank country id and year joined with underscores. The country id is used because four income-group aggregates have no ISO3 code. Repeats once per extraction."
+        data_tests:
+          - not_null
+      - name: wiv_indicator_code
+        description: World Bank indicator code.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_worldbank__indicator_definitions')
+                field: wid_indicator_code
+              config:
+                severity: warn
+      - name: wiv_country_id
+        description: World Bank country id, which is the two-letter code for countries and a short code for aggregates.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_worldbank__countries')
+                field: wc_country_iso2
+              config:
+                severity: warn
+      - name: wiv_country_iso3
+        description: ISO3 code reported by the World Bank. Empty for four income-group aggregates.
+      - name: wiv_year
+        description: Year of the observation.
+        data_tests:
+          - not_null
+      - name: wiv_value
+        description: Value of the indicator, empty when the World Bank has no figure. The unit depends on the indicator.
+      - name: wiv_extract_dt
+        description: "{{ doc('col_extract_dt') }}"
+      - name: wiv_loaded_at
+        description: "{{ doc('col_loaded_at') }}"
+      - name: wiv_source_file
+        description: Name of the raw file the row came from. Stops at staging and is not exposed in marts.
+
+  - name: stg_worldbank__indicator_definitions
+    description: World Bank indicator names and source descriptions, one row per indicator and extraction.
+    columns:
+      - name: wid_sk
+        description: "{{ doc('col_sk') }}"
+        data_tests:
+          - unique
+          - not_null
+      - name: wid_nk
+        description: World Bank indicator code. Repeats once per extraction.
+        data_tests:
+          - not_null
+      - name: wid_indicator_code
+        description: World Bank indicator code.
+        data_tests:
+          - not_null
+      - name: wid_indicator_name
+        description: Full indicator name, including its unit.
+      - name: wid_source_id
+        description: World Bank source id of the indicator.
+      - name: wid_source_name
+        description: Name of the World Bank data source, for example World Development Indicators.
+      - name: wid_source_note
+        description: Description of the indicator from the World Bank.
+      - name: wid_source_organization
+        description: Organisation that produces the underlying data.
+      - name: wid_extract_dt
+        description: "{{ doc('col_extract_dt') }}"
+      - name: wid_loaded_at
+        description: "{{ doc('col_loaded_at') }}"
+      - name: wid_source_file
+        description: Name of the raw file the row came from. Stops at staging and is not exposed in marts.
+
+  - name: stg_worldbank__countries
+    description: World Bank country list with region and income classification, one row per country or aggregate and extraction. Aggregates such as regions are included and have the region name Aggregates.
+    columns:
+      - name: wc_sk
+        description: "{{ doc('col_sk') }}"
+        data_tests:
+          - unique
+          - not_null
+      - name: wc_nk
+        description: ISO3 code. Repeats once per extraction.
+        data_tests:
+          - not_null
+      - name: wc_country_iso3
+        description: ISO3 code from the World Bank country id.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('country_map')
+                field: cm_country_iso3
+              config:
+                severity: warn
+                where: "wc_region_name <> 'Aggregates'"
+      - name: wc_country_iso2
+        description: Two-letter code, which is the country id used in the indicator values.
+        data_tests:
+          - not_null
+      - name: wc_country_name
+        description: Name of the country or aggregate.
+      - name: wc_region_id
+        description: World Bank region code.
+      - name: wc_region_name
+        description: World Bank region name, trimmed. Aggregates have the value Aggregates.
+      - name: wc_admin_region_id
+        description: World Bank administrative region code.
+      - name: wc_admin_region_name
+        description: World Bank administrative region name.
+      - name: wc_income_level_id
+        description: Income level code. Aggregates have the code NA.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_worldbank__income_levels')
+                field: wil_income_level_id
+              config:
+                severity: warn
+                where: "wc_income_level_id <> 'NA'"
+      - name: wc_lending_type_id
+        description: World Bank lending type code.
+      - name: wc_capital_city
+        description: Name of the capital city.
+      - name: wc_longitude
+        description: Longitude of the capital city.
+      - name: wc_latitude
+        description: Latitude of the capital city.
+      - name: wc_extract_dt
+        description: "{{ doc('col_extract_dt') }}"
+      - name: wc_loaded_at
+        description: "{{ doc('col_loaded_at') }}"
+      - name: wc_source_file
+        description: Name of the raw file the row came from. Stops at staging and is not exposed in marts.
+
+  - name: stg_worldbank__income_levels
+    description: World Bank income level lookup, one row per income level and extraction.
+    columns:
+      - name: wil_sk
+        description: "{{ doc('col_sk') }}"
+        data_tests:
+          - unique
+          - not_null
+      - name: wil_nk
+        description: Income level code. Repeats once per extraction.
+        data_tests:
+          - not_null
+      - name: wil_income_level_id
+        description: Income level code.
+        data_tests:
+          - not_null
+      - name: wil_income_level_iso2code
+        description: Two-letter code of the income level.
+      - name: wil_income_level_name
+        description: Name of the income level, for example Low income.
+      - name: wil_extract_dt
+        description: "{{ doc('col_extract_dt') }}"
+      - name: wil_loaded_at
+        description: "{{ doc('col_loaded_at') }}"
+      - name: wil_source_file
+        description: Name of the raw file the row came from. Stops at staging and is not exposed in marts.
+
+  - name: stg_unhcr__countries
+    description: UNHCR country list with UNHCR codes and ISO codes, one row per code and extraction. UNHCR codes are not ISO codes and some collide with the ISO code of another country.
+    columns:
+      - name: uc_sk
+        description: "{{ doc('col_sk') }}"
+        data_tests:
+          - unique
+          - not_null
+      - name: uc_nk
+        description: UNHCR country code. Repeats once per extraction.
+        data_tests:
+          - not_null
+      - name: uc_unhcr_code
+        description: UNHCR country code.
+        data_tests:
+          - not_null
+      - name: uc_iso3
+        description: ISO3 code as reported by UNHCR. Not to be compared with UNHCR codes.
+      - name: uc_iso2
+        description: Two-letter ISO code as reported by UNHCR.
+      - name: uc_name
+        description: Country name.
+      - name: uc_name_long
+        description: Long country name. Empty when not provided.
+      - name: uc_name_short
+        description: Short country name.
+      - name: uc_name_formal
+        description: Formal country name. Empty when not provided.
+      - name: uc_nationality
+        description: Nationality adjective. Empty when not provided.
+      - name: uc_major_area
+        description: UNHCR major area.
+      - name: uc_region
+        description: UNHCR region.
+      - name: uc_extract_dt
+        description: "{{ doc('col_extract_dt') }}"
+      - name: uc_loaded_at
+        description: "{{ doc('col_loaded_at') }}"
+      - name: uc_source_file
+        description: Name of the raw file the row came from. Stops at staging and is not exposed in marts.
+
+  - name: stg_unhcr__population
+    description: UNHCR population statistics per year, country of origin and country of asylum, one row per extraction. Counts are cast with a tolerant conversion, so the value - becomes empty. Internally displaced persons have the same country as origin and asylum.
+    columns:
+      - name: up_sk
+        description: "{{ doc('col_sk') }}"
+        data_tests:
+          - unique
+          - not_null
+      - name: up_nk
+        description: Year, origin code and asylum code joined with underscores. Repeats once per extraction.
+        data_tests:
+          - not_null
+      - name: up_year
+        description: Reporting year.
+        data_tests:
+          - not_null
+      - name: up_coo_code
+        description: UNHCR code of the country of origin.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_unhcr__countries')
+                field: uc_unhcr_code
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('country_map')
+                field: cm_unhcr_code
+              config:
+                severity: warn
+      - name: up_coa_code
+        description: UNHCR code of the country of asylum.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_unhcr__countries')
+                field: uc_unhcr_code
+              config:
+                severity: warn
+          - relationships:
+              arguments:
+                to: ref('country_map')
+                field: cm_unhcr_code
+              config:
+                severity: warn
+      - name: up_coo_iso
+        description: ISO3 code of the country of origin as reported by UNHCR.
+      - name: up_coa_iso
+        description: ISO3 code of the country of asylum as reported by UNHCR.
+      - name: up_coo_name
+        description: Name of the country of origin.
+      - name: up_coa_name
+        description: Name of the country of asylum.
+      - name: up_refugees
+        description: Refugees. Empty if not reported.
+      - name: up_asylum_seekers
+        description: Asylum-seekers. Empty if not reported.
+      - name: up_returned_refugees
+        description: Refugees who returned to their country of origin during the year.
+      - name: up_idps
+        description: Internally displaced persons.
+      - name: up_returned_idps
+        description: Internally displaced persons who returned home during the year.
+      - name: up_stateless
+        description: Stateless persons.
+      - name: up_ooc
+        description: Others of concern to UNHCR.
+      - name: up_oip
+        description: Other people in need of international protection.
+      - name: up_hst
+        description: Host community members.
+      - name: up_extract_dt
+        description: "{{ doc('col_extract_dt') }}"
+      - name: up_loaded_at
+        description: "{{ doc('col_loaded_at') }}"
+      - name: up_source_file
+        description: Name of the raw file the row came from. Stops at staging and is not exposed in marts.

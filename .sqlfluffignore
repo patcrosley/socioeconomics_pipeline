@@ -1,0 +1,7 @@
+# Generated / third-party files sqlfluff must not lint or fix
+dbt_packages/
+dbt_internal_packages/
+target/
+logs/
+.venv/
+venv/

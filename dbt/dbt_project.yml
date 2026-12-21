@@ -18,8 +18,31 @@ models:
       +materialized: view
       +schema: staging
     intermediate:
-      +materialized: view
+      +materialized: table
       +schema: intermediate
     marts:
       +materialized: table
       +schema: marts
+      +persist_docs: {relation: true, columns: true}
+
+seeds:
+  socioeconomic:
+    +schema: staging
+    country_map:
+      +column_types:
+        cm_country_iso3: varchar
+        cm_unhcr_code: varchar
+        cm_region: varchar
+        cm_is_special: boolean
+    
+    indicator_theme:
+      +column_types:
+        it_indicator_code: varchar
+        it_theme: varchar
+    
+    population_type:
+      +column_types:
+        pt_code: varchar
+        pt_name: varchar
+        pt_group: varchar
+        pt_is_forcibly_displaced: boolean

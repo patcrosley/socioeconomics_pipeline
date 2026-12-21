@@ -1,0 +1,236 @@
+cm_country_iso3,cm_unhcr_code,cm_region,cm_is_special
+ABW,ABW,Latin America & Caribbean,false
+AFG,AFG,"Middle East, North Africa, Afghanistan & Pakistan",false
+AGO,ANG,Sub-Saharan Africa,false
+AIA,AIA,Latin America & Caribbean,false
+ALB,ALB,Europe & Central Asia,false
+AND,AND,Europe & Central Asia,false
+ARE,UAE,"Middle East, North Africa, Afghanistan & Pakistan",false
+ARG,ARG,Latin America & Caribbean,false
+ARM,ARM,Europe & Central Asia,false
+ASM,,East Asia & Pacific,false
+ATG,ANT,Latin America & Caribbean,false
+AUS,AUL,East Asia & Pacific,false
+AUT,AUS,Europe & Central Asia,false
+AZE,AZE,Europe & Central Asia,false
+BDI,BDI,Sub-Saharan Africa,false
+BEL,BEL,Europe & Central Asia,false
+BEN,BEN,Sub-Saharan Africa,false
+BES,BES,Latin America & Caribbean,false
+BFA,BKF,Sub-Saharan Africa,false
+BGD,BGD,South Asia,false
+BGR,BUL,Europe & Central Asia,false
+BHR,BAH,"Middle East, North Africa, Afghanistan & Pakistan",false
+BHS,BHS,Latin America & Caribbean,false
+BIH,BSN,Europe & Central Asia,false
+BLR,BLR,Europe & Central Asia,false
+BLZ,BZE,Latin America & Caribbean,false
+BMU,BER,North America,false
+BOL,BOL,Latin America & Caribbean,false
+BRA,BRA,Latin America & Caribbean,false
+BRB,BAR,Latin America & Caribbean,false
+BRN,BRU,East Asia & Pacific,false
+BTN,BHU,South Asia,false
+BWA,BOT,Sub-Saharan Africa,false
+CAF,CAR,Sub-Saharan Africa,false
+CAN,CAN,North America,false
+CHE,SWI,Europe & Central Asia,false
+CHI,,Europe & Central Asia,false
+CHL,CHL,Latin America & Caribbean,false
+CHN,CHI,East Asia & Pacific,false
+CIV,ICO,Sub-Saharan Africa,false
+CMR,CMR,Sub-Saharan Africa,false
+COD,COD,Sub-Saharan Africa,false
+COG,COB,Sub-Saharan Africa,false
+COK,COK,East Asia & Pacific,false
+COL,COL,Latin America & Caribbean,false
+COM,COI,Sub-Saharan Africa,false
+CPV,CVI,Sub-Saharan Africa,false
+CRI,COS,Latin America & Caribbean,false
+CUB,CUB,Latin America & Caribbean,false
+CUW,CUW,Latin America & Caribbean,false
+CYM,CAY,Latin America & Caribbean,false
+CYP,CYP,Europe & Central Asia,false
+CZE,CZE,Europe & Central Asia,false
+DEU,GFR,Europe & Central Asia,false
+DJI,DJB,"Middle East, North Africa, Afghanistan & Pakistan",false
+DMA,DMA,Latin America & Caribbean,false
+DNK,DEN,Europe & Central Asia,false
+DOM,DOM,Latin America & Caribbean,false
+DZA,ALG,"Middle East, North Africa, Afghanistan & Pakistan",false
+ECU,ECU,Latin America & Caribbean,false
+EGY,ARE,"Middle East, North Africa, Afghanistan & Pakistan",false
+ERI,ERT,Sub-Saharan Africa,false
+ESH,WSH,"Middle East, North Africa, Afghanistan & Pakistan",false
+ESP,SPA,Europe & Central Asia,false
+EST,EST,Europe & Central Asia,false
+ETH,ETH,Sub-Saharan Africa,false
+FIN,FIN,Europe & Central Asia,false
+FJI,FIJ,East Asia & Pacific,false
+FRA,FRA,Europe & Central Asia,false
+FRO,FRO,Europe & Central Asia,false
+FSM,FSM,East Asia & Pacific,false
+GAB,GAB,Sub-Saharan Africa,false
+GBR,GBR,Europe & Central Asia,false
+GEO,GEO,Europe & Central Asia,false
+GHA,GHA,Sub-Saharan Africa,false
+GIB,GIB,Europe & Central Asia,false
+GIN,GUI,Sub-Saharan Africa,false
+GLP,GLP,Latin America & Caribbean,false
+GMB,GAM,Sub-Saharan Africa,false
+GNB,GNB,Sub-Saharan Africa,false
+GNQ,EGU,Sub-Saharan Africa,false
+GRC,GRE,Europe & Central Asia,false
+GRD,GRN,Latin America & Caribbean,false
+GRL,GRL,Europe & Central Asia,false
+GTM,GUA,Latin America & Caribbean,false
+GUF,FGU,Latin America & Caribbean,false
+GUM,GUM,East Asia & Pacific,false
+GUY,GUY,Latin America & Caribbean,false
+HKG,HKG,East Asia & Pacific,false
+HND,HON,Latin America & Caribbean,false
+HRV,HRV,Europe & Central Asia,false
+HTI,HAI,Latin America & Caribbean,false
+HUN,HUN,Europe & Central Asia,false
+IDN,INS,East Asia & Pacific,false
+IMN,,Europe & Central Asia,false
+IND,IND,South Asia,false
+IRL,IRE,Europe & Central Asia,false
+IRN,IRN,"Middle East, North Africa, Afghanistan & Pakistan",false
+IRQ,IRQ,"Middle East, North Africa, Afghanistan & Pakistan",false
+ISL,ICE,Europe & Central Asia,false
+ISR,ISR,"Middle East, North Africa, Afghanistan & Pakistan",false
+ITA,ITA,Europe & Central Asia,false
+JAM,JAM,Latin America & Caribbean,false
+JOR,JOR,"Middle East, North Africa, Afghanistan & Pakistan",false
+JPN,JPN,East Asia & Pacific,false
+KAZ,KAZ,Europe & Central Asia,false
+KEN,KEN,Sub-Saharan Africa,false
+KGZ,KGZ,Europe & Central Asia,false
+KHM,CAM,East Asia & Pacific,false
+KIR,KIR,East Asia & Pacific,false
+KNA,STK,Latin America & Caribbean,false
+KOR,KOR,East Asia & Pacific,false
+KWT,KUW,"Middle East, North Africa, Afghanistan & Pakistan",false
+LAO,LAO,East Asia & Pacific,false
+LBN,LEB,"Middle East, North Africa, Afghanistan & Pakistan",false
+LBR,LBR,Sub-Saharan Africa,false
+LBY,LBY,"Middle East, North Africa, Afghanistan & Pakistan",false
+LCA,LCA,Latin America & Caribbean,false
+LIE,LIE,Europe & Central Asia,false
+LKA,LKA,South Asia,false
+LSO,LES,Sub-Saharan Africa,false
+LTU,LTU,Europe & Central Asia,false
+LUX,LUX,Europe & Central Asia,false
+LVA,LVA,Europe & Central Asia,false
+MAC,MAC,East Asia & Pacific,false
+MAF,MAF,Latin America & Caribbean,false
+MAR,MOR,"Middle East, North Africa, Afghanistan & Pakistan",false
+MCO,MCO,Europe & Central Asia,false
+MDA,MDA,Europe & Central Asia,false
+MDG,MAD,Sub-Saharan Africa,false
+MDV,MDV,South Asia,false
+MEX,MEX,Latin America & Caribbean,false
+MHL,MHL,East Asia & Pacific,false
+MKD,MCD,Europe & Central Asia,false
+MLI,MLI,Sub-Saharan Africa,false
+MLT,MTA,"Middle East, North Africa, Afghanistan & Pakistan",false
+MMR,MYA,East Asia & Pacific,false
+MNE,MNE,Europe & Central Asia,false
+MNG,MNG,East Asia & Pacific,false
+MNP,MNP,East Asia & Pacific,false
+MOZ,MOZ,Sub-Saharan Africa,false
+MRT,MAU,Sub-Saharan Africa,false
+MSR,MSR,Latin America & Caribbean,false
+MTQ,MAR,Latin America & Caribbean,false
+MUS,MTS,Sub-Saharan Africa,false
+MWI,MLW,Sub-Saharan Africa,false
+MYS,MLS,East Asia & Pacific,false
+NAM,NAM,Sub-Saharan Africa,false
+NCL,FNC,East Asia & Pacific,false
+NER,NGR,Sub-Saharan Africa,false
+NGA,NIG,Sub-Saharan Africa,false
+NIC,NIC,Latin America & Caribbean,false
+NIU,NIU,East Asia & Pacific,false
+NLD,NET,Europe & Central Asia,false
+NOR,NOR,Europe & Central Asia,false
+NPL,NEP,South Asia,false
+NRU,NRU,East Asia & Pacific,false
+NZL,NZL,East Asia & Pacific,false
+OMN,OMN,"Middle East, North Africa, Afghanistan & Pakistan",false
+PAK,PAK,"Middle East, North Africa, Afghanistan & Pakistan",false
+PAN,PAN,Latin America & Caribbean,false
+PER,PER,Latin America & Caribbean,false
+PHL,PHI,East Asia & Pacific,false
+PLW,PLW,East Asia & Pacific,false
+PNG,PNG,East Asia & Pacific,false
+POL,POL,Europe & Central Asia,false
+PRI,PUE,Latin America & Caribbean,false
+PRK,KRN,East Asia & Pacific,false
+PRT,POR,Europe & Central Asia,false
+PRY,PAR,Latin America & Caribbean,false
+PSE,GAZ,"Middle East, North Africa, Afghanistan & Pakistan",false
+PYF,FPO,East Asia & Pacific,false
+QAT,QAT,"Middle East, North Africa, Afghanistan & Pakistan",false
+REU,REU,Sub-Saharan Africa,false
+ROU,ROM,Europe & Central Asia,false
+RUS,RUS,Europe & Central Asia,false
+RWA,RWA,Sub-Saharan Africa,false
+SAU,SAU,"Middle East, North Africa, Afghanistan & Pakistan",false
+SDN,SUD,Sub-Saharan Africa,false
+SEN,SEN,Sub-Saharan Africa,false
+SGP,SIN,East Asia & Pacific,false
+SJM,SJM,Europe & Central Asia,false
+SLB,SOL,East Asia & Pacific,false
+SLE,SLE,Sub-Saharan Africa,false
+SLV,SAL,Latin America & Caribbean,false
+SMR,SMA,Europe & Central Asia,false
+SOM,SOM,Sub-Saharan Africa,false
+SPM,SPM,North America,false
+SRB,SRB,Europe & Central Asia,false
+SSD,SSD,Sub-Saharan Africa,false
+STP,STP,Sub-Saharan Africa,false
+SUR,SUR,Latin America & Caribbean,false
+SVK,SVK,Europe & Central Asia,false
+SVN,SVN,Europe & Central Asia,false
+SWE,SWE,Europe & Central Asia,false
+SWZ,SWA,Sub-Saharan Africa,false
+SXM,SXM,Latin America & Caribbean,false
+SYC,SEY,Sub-Saharan Africa,false
+SYR,SYR,"Middle East, North Africa, Afghanistan & Pakistan",false
+TCA,TCI,Latin America & Caribbean,false
+TCD,CHD,Sub-Saharan Africa,false
+TGO,TOG,Sub-Saharan Africa,false
+THA,THA,East Asia & Pacific,false
+TJK,TJK,Europe & Central Asia,false
+TKM,TKM,Europe & Central Asia,false
+TLS,TMP,East Asia & Pacific,false
+TON,TON,East Asia & Pacific,false
+TTO,TRT,Latin America & Caribbean,false
+TUN,TUN,"Middle East, North Africa, Afghanistan & Pakistan",false
+TUR,TUR,Europe & Central Asia,false
+TUV,TUV,East Asia & Pacific,false
+TZA,TAN,Sub-Saharan Africa,false
+UGA,UGA,Sub-Saharan Africa,false
+UKR,UKR,Europe & Central Asia,false
+URY,URU,Latin America & Caribbean,false
+USA,USA,North America,false
+UZB,UZB,Europe & Central Asia,false
+VAT,VAT,Europe & Central Asia,false
+VCT,VCT,Latin America & Caribbean,false
+VEN,VEN,Latin America & Caribbean,false
+VGB,BVI,Latin America & Caribbean,false
+VIR,,Latin America & Caribbean,false
+VNM,SRV,East Asia & Pacific,false
+VUT,VAN,East Asia & Pacific,false
+WSM,WES,East Asia & Pacific,false
+XKX,,Europe & Central Asia,false
+YEM,YEM,"Middle East, North Africa, Afghanistan & Pakistan",false
+ZAF,RSA,Sub-Saharan Africa,false
+ZMB,ZAM,Sub-Saharan Africa,false
+ZWE,ZIM,Sub-Saharan Africa,false
+,CRB,Unspecified,true
+,CUR,Unspecified,true
+,STA,Unspecified,true
+,TIB,Unspecified,true
+,UKN,Unspecified,true

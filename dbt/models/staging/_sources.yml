@@ -1,0 +1,23 @@
+sources:
+  - name: raw
+    description: Raw JSON pages loaded from S3, one row per page file. Each load keeps the full history, so a record can appear once per extraction.
+    database: socio_prod
+    schema: raw
+    config:
+      loaded_at_field: _loaded_at
+      freshness:
+        warn_after: {count: 30, period: day}
+        error_after: {count: 90, period: day}
+    tables:
+      - name: worldbank_indicator_values
+        description: Indicator values per country and year, as returned by the World Bank API.
+      - name: worldbank_countries
+        description: World Bank country list with region and income classification.
+      - name: worldbank_income_levels
+        description: World Bank income level lookup.
+      - name: worldbank_indicator_definitions
+        description: World Bank indicator names and source descriptions.
+      - name: unhcr_population
+        description: UNHCR population statistics per year, country of origin and country of asylum.
+      - name: unhcr_countries
+        description: UNHCR country list with UNHCR and ISO codes.

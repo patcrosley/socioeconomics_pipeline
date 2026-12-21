@@ -1,0 +1,10 @@
+pt_code,pt_name,pt_group,pt_is_forcibly_displaced
+refugees,Refugees,Cross-border,true
+asylum_seekers,Asylum-seekers,Cross-border,true
+returned_refugees,Returned refugees,Cross-border,false
+idps,Internally displaced persons,Internal,true
+returned_idps,Returned IDPs,Internal,false
+stateless,Stateless persons,Stateless,false
+ooc,Others of concern,Other,true
+oip,Other people in need of international protection,Other,true
+hst,Host community,Other,false
