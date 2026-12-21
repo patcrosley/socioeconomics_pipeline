@@ -1,0 +1,118 @@
+"dim_country": {
+  shape: sql-table
+  "dc_sk": text
+  "dc_nk": text
+  "dc_country_iso3": text
+  "dc_unhcr_code": text
+  "dc_country_name": text
+  "dc_region": text
+  "dc_income_level_name": text
+  "dc_is_special": boolean
+  "dc_in_worldbank": boolean
+  "dc_in_unhcr": boolean
+}
+"dim_indicator": {
+  shape: sql-table
+  "di_sk": text
+  "di_nk": text
+  "di_indicator_code": text
+  "di_indicator_name": text
+  "di_theme": text
+  "di_source_note": text
+  "di_source_organization": text
+}
+"mart_country_socioeconomic_profile": {
+  shape: sql-table
+  "mcsp_sk": text
+  "mcsp_nk": text
+  "mcsp_country_iso3": text
+  "mcsp_country_name": text
+  "mcsp_region": text
+  "mcsp_income_level_name": text
+  "mcsp_year": number
+  "mcsp_population": float
+  "mcsp_poverty_headcount_pct": float
+  "mcsp_gini": float
+  "mcsp_top10_income_share": float
+  "mcsp_gdp_per_capita_ppp": float
+  "mcsp_unemployment_pct": float
+  "mcsp_remittances_pct_gdp": float
+  "mcsp_migrant_stock": float
+  "mcsp_refugees_originating": number
+  "mcsp_idps": number
+  "mcsp_refugees_hosted": number
+  "mcsp_refugees_originating_per_100k": float
+  "mcsp_refugees_hosted_per_100k": float
+  "mcsp_data_as_of": date
+}
+"mart_displacement_vs_poverty": {
+  shape: sql-table
+  "mdvp_sk": text
+  "mdvp_nk": text
+  "mdvp_country_iso3": text
+  "mdvp_country_name": text
+  "mdvp_region": text
+  "mdvp_income_level_name": text
+  "mdvp_year": number
+  "mdvp_poverty_headcount_pct": float
+  "mdvp_gini": float
+  "mdvp_top10_income_share": float
+  "mdvp_gdp_per_capita_ppp": float
+  "mdvp_population": float
+  "mdvp_refugees_originating": number
+  "mdvp_idps": number
+  "mdvp_refugees_originating_per_100k": float
+  "mdvp_idps_per_100k": float
+  "mdvp_displaced_per_100k": float
+  "mdvp_data_as_of": date
+}
+"mart_inequality_trends": {
+  shape: sql-table
+  "mit_sk": text
+  "mit_nk": text
+  "mit_country_iso3": text
+  "mit_country_name": text
+  "mit_region": text
+  "mit_income_level_name": text
+  "mit_indicator_code": text
+  "mit_indicator_name": text
+  "mit_year": number
+  "mit_value": float
+  "mit_previous_year": number
+  "mit_previous_value": float
+  "mit_years_since_previous": number
+  "mit_change": float
+  "mit_change_per_year": float
+  "mit_data_as_of": date
+}
+"mart_origin_country_conditions": {
+  shape: sql-table
+  "mocc_sk": text
+  "mocc_nk": text
+  "mocc_origin_iso3": text
+  "mocc_origin_name": text
+  "mocc_origin_region": text
+  "mocc_origin_income_level_name": text
+  "mocc_asylum_iso3": text
+  "mocc_asylum_name": text
+  "mocc_asylum_region": text
+  "mocc_asylum_income_level_name": text
+  "mocc_year": number
+  "mocc_refugees": number
+  "mocc_asylum_seekers": number
+  "mocc_persons_total": number
+  "mocc_origin_population": float
+  "mocc_origin_poverty_headcount_pct": float
+  "mocc_origin_gini": float
+  "mocc_origin_gdp_per_capita_ppp": float
+  "mocc_origin_unemployment_pct": float
+  "mocc_origin_remittances_pct_gdp": float
+  "mocc_data_as_of": date
+}
+"mart_country_socioeconomic_profile" -> "dim_country": "mcsp_country_iso3 = dc_country_iso3"
+"mart_displacement_vs_poverty" -> "dim_country": "mdvp_country_iso3 = dc_country_iso3"
+"mart_displacement_vs_poverty" -> "mart_country_socioeconomic_profile": "mdvp_nk = mcsp_nk"
+"mart_inequality_trends" -> "dim_country": "mit_country_iso3 = dc_country_iso3"
+"mart_inequality_trends" -> "dim_indicator": "mit_indicator_code = di_indicator_code"
+"mart_origin_country_conditions" -> "dim_country": "mocc_asylum_iso3 = dc_country_iso3"
+"mart_origin_country_conditions" -> "dim_country": "mocc_origin_iso3 = dc_country_iso3"

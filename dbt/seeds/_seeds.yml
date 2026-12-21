@@ -1,47 +1,60 @@
 seeds:
   - name: country_map
+    description: Master list of countries, territories and special entities used by the project, with the mapping between ISO3 codes and UNHCR codes and a single region taxonomy. Aggregates such as regions are not in the list. UNHCR codes are not always ISO codes and some collide, so the two code columns are never mixed.
     columns:
       - name: cm_country_iso3
+        description: ISO3 code. Empty for special entities.
         data_tests:
           - unique:
               config:
                 where: "cm_country_iso3 IS NOT NULL"
       - name: cm_unhcr_code
+        description: UNHCR country code. Empty for territories UNHCR does not report.
         data_tests:
           - unique:
               config:
                 where: "cm_unhcr_code IS NOT NULL"
       - name: cm_region
+        description: Region, using World Bank region names for both data sources.
         data_tests:
           - not_null
       - name: cm_is_special
+        description: True for entities that are not countries, such as unknown or stateless origin.
         data_tests:
           - not_null
 
   - name: indicator_theme
+    description: Theme of each World Bank indicator. Generated from the indicator config of the extractor, because the theme is not part of the World Bank data.
     columns:
       - name: it_indicator_code
+        description: World Bank indicator code.
         data_tests:
           - unique
           - not_null
       - name: it_theme
+        description: Project theme of the indicator.
         data_tests:
           - not_null
 
   - name: population_type
+    description: UNHCR population categories with a readable name, a group and a flag for forcibly displaced types. Source of dim_population_type.
     columns:
       - name: pt_code
+        description: Population type code, matching the count columns of the UNHCR population data.
         data_tests:
           - unique
           - not_null
       - name: pt_name
+        description: Readable name.
         data_tests:
           - not_null
       - name: pt_group
+        description: Group of the type, either Cross-border, Internal, Stateless or Other.
         data_tests:
           - accepted_values:
               arguments:
                 values: ['Cross-border', 'Internal', 'Stateless', 'Other']
       - name: pt_is_forcibly_displaced
+        description: True if people of this type count as forcibly displaced.
         data_tests:
           - not_null

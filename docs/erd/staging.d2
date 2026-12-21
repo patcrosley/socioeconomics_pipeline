@@ -1,0 +1,105 @@
+"stg_unhcr__countries": {
+  shape: sql-table
+  "uc_sk": text
+  "uc_nk": text
+  "uc_unhcr_code": text
+  "uc_iso3": text
+  "uc_iso2": text
+  "uc_name": text
+  "uc_name_long": text
+  "uc_name_short": text
+  "uc_name_formal": text
+  "uc_nationality": text
+  "uc_major_area": text
+  "uc_region": text
+  "uc_extract_dt": date
+  "uc_loaded_at": timestamp_ltz
+  "uc_source_file": text
+}
+"stg_unhcr__population": {
+  shape: sql-table
+  "up_sk": text
+  "up_nk": text
+  "up_year": number
+  "up_coo_code": text
+  "up_coa_code": text
+  "up_coo_iso": text
+  "up_coa_iso": text
+  "up_coo_name": text
+  "up_coa_name": text
+  "up_refugees": number
+  "up_asylum_seekers": number
+  "up_returned_refugees": number
+  "up_idps": number
+  "up_returned_idps": number
+  "up_stateless": number
+  "up_ooc": number
+  "up_oip": number
+  "up_hst": number
+  "up_extract_dt": date
+  "up_loaded_at": timestamp_ltz
+  "up_source_file": text
+}
+"stg_worldbank__countries": {
+  shape: sql-table
+  "wc_sk": text
+  "wc_nk": text
+  "wc_country_iso3": text
+  "wc_country_iso2": text
+  "wc_country_name": text
+  "wc_region_id": text
+  "wc_region_name": text
+  "wc_admin_region_id": text
+  "wc_admin_region_name": text
+  "wc_income_level_id": text
+  "wc_lending_type_id": text
+  "wc_capital_city": text
+  "wc_longitude": float
+  "wc_latitude": float
+  "wc_extract_dt": date
+  "wc_loaded_at": timestamp_ltz
+  "wc_source_file": text
+}
+"stg_worldbank__income_levels": {
+  shape: sql-table
+  "wil_sk": text
+  "wil_nk": text
+  "wil_income_level_id": text
+  "wil_income_level_iso2code": text
+  "wil_income_level_name": text
+  "wil_extract_dt": date
+  "wil_loaded_at": timestamp_ltz
+  "wil_source_file": text
+}
+"stg_worldbank__indicator_definitions": {
+  shape: sql-table
+  "wid_sk": text
+  "wid_nk": text
+  "wid_indicator_code": text
+  "wid_indicator_name": text
+  "wid_source_id": text
+  "wid_source_name": text
+  "wid_source_note": text
+  "wid_source_organization": text
+  "wid_extract_dt": date
+  "wid_loaded_at": timestamp_ltz
+  "wid_source_file": text
+}
+"stg_worldbank__indicator_values": {
+  shape: sql-table
+  "wiv_sk": text
+  "wiv_nk": text
+  "wiv_indicator_code": text
+  "wiv_country_id": text
+  "wiv_country_iso3": text
+  "wiv_year": number
+  "wiv_value": float
+  "wiv_extract_dt": date
+  "wiv_loaded_at": timestamp_ltz
+  "wiv_source_file": text
+}
+"stg_unhcr__population" -> "stg_unhcr__countries": "up_coa_code = uc_unhcr_code"
+"stg_unhcr__population" -> "stg_unhcr__countries": "up_coo_code = uc_unhcr_code"
+"stg_worldbank__countries" -> "stg_worldbank__income_levels": "wc_income_level_id = wil_income_level_id"
+"stg_worldbank__indicator_values" -> "stg_worldbank__countries": "wiv_country_id = wc_country_iso2"
+"stg_worldbank__indicator_values" -> "stg_worldbank__indicator_definitions": "wiv_indicator_code = wid_indicator_code"
