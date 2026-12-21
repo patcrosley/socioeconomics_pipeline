@@ -36,16 +36,17 @@ The pipeline extracts data from public APIs, stores it as raw JSON in S3, loads 
 
 ## Repository layout
 
-```
-├── airflow/      Airflow DAGs
-├── config/       Shared pipeline configuration
-├── dashboard/    Dashboard app on top of the marts
-├── dbt/          dbt project (staging, intermediate, marts)
-├── docs/         Project documentation
-├── extractors/   Python extractors: APIs → S3
-├── infra/aws/    CloudFormation stack for the S3 bucket and IAM roles, plus deploy script
-└── snowflake/    Idempotent setup scripts (warehouse, roles, databases, stages, raw tables, grants) and apply.py
-```
+| Folder | Contents |
+|---|---|
+| [`extractors/`](extractors) | Python extractors that pull the World Bank and UNHCR APIs into S3 |
+| [`infra/aws/`](infra/aws) | CloudFormation stack for the S3 bucket and IAM roles, plus a deploy script |
+| [`snowflake/`](snowflake) | Idempotent setup scripts (warehouse, roles, databases, stages, raw tables, grants) and `apply.py` |
+| [`dbt/`](dbt) | dbt project: staging, intermediate and marts |
+| [`airflow/`](airflow) | Airflow DAGs |
+| [`dashboard/`](dashboard) | Dashboard app on top of the marts |
+| [`scripts/`](scripts) | Helper scripts: scheduled daily extraction, ERD generation and the description check |
+| [`config/`](config) | Shared pipeline configuration |
+| [`docs/`](docs) | Project documentation |
 
 ## Getting started
 
