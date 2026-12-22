@@ -4,6 +4,7 @@ x-repo-mounts: &repo-mounts
   - ../snowflake/load:/usr/local/airflow/repo/snowflake/load:ro
   - ../dbt:/usr/local/airflow/repo/dbt
   - ${USERPROFILE}/.aws:/usr/local/airflow/.aws:ro
+  - ${USERPROFILE}/.snowflake/airflow:/usr/local/airflow/.snowflake:ro
 
 services:
   scheduler:
