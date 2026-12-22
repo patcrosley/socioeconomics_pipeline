@@ -1,0 +1,11 @@
+x-repo-mounts: &repo-mounts
+  - ../extractors:/usr/local/airflow/repo/extractors:ro
+  - ../config:/usr/local/airflow/repo/config:ro
+  - ../snowflake/load:/usr/local/airflow/repo/snowflake/load:ro
+  - ../dbt:/usr/local/airflow/repo/dbt
+
+services:
+  scheduler:
+    volumes: *repo-mounts
+  dag-processor:
+    volumes: *repo-mounts
