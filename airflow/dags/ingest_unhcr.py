@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from airflow.sdk import dag, get_current_context, task  # type: ignore
+from airflow.sdk import Asset, dag, get_current_context, task  # type: ignore
 
 
 @dag(
@@ -48,7 +48,7 @@ def ingest_unhcr():
         )
         return {"dataset": dataset["name"], "files": len(keys)}
 
-    @task
+    @task(outlets=[Asset(name="unhcr_raw")])
     def summarise(results: list[dict], datasets: list[dict], dt: str) -> None:
         if len(results) != len(datasets):
             raise ValueError(f"expected {len(datasets)} datasets, got {len(results)}")

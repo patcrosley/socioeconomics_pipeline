@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from airflow.sdk import dag, get_current_context, task  # type: ignore
+from airflow.sdk import Asset, dag, get_current_context, task  # type: ignore
 
 
 @dag(
@@ -67,7 +67,7 @@ def ingest_worldbank():
         )
         return {"files": len(keys)}
 
-    @task
+    @task(outlets=[Asset(name="worldbank_raw")])
     def summarise(values: list[dict], metadata: dict, indicators: list[dict], dt: str) -> None:
         if len(values) != len(indicators):
             raise ValueError(f"expected {len(indicators)} indicators, got {len(values)}")
