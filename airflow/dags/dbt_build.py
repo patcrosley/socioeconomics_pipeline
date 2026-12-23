@@ -30,6 +30,9 @@ def dbt_build():
     # in this mode tests that depend on models from higher layers will not fail
     mode = "--target prod --indirect-selection buildable"
 
+    # custom tests run once at the end, in data_quality
+    skip_custom = "--exclude test_type:singular"
+
     deps = dbt_task("deps", "deps")
     source_freshness = dbt_task("source_freshness", "source freshness --target prod")
     build_seeds = dbt_task("build_seeds", "build --target prod --indirect-selection cautious --select path:seeds")
@@ -37,10 +40,11 @@ def dbt_build():
         "build_staging",
         f"build {mode} --select path:models/staging path:seeds --exclude resource_type:seed",
     )
-    build_intermediate = dbt_task("build_intermediate", f"build {mode} --select path:models/intermediate")
-    build_marts = dbt_task("build_marts", f"build {mode} --select path:models/marts")
+    build_intermediate = dbt_task("build_intermediate", f"build {mode} --select path:models/intermediate {skip_custom}")
+    build_marts = dbt_task("build_marts", f"build {mode} --select path:models/marts {skip_custom}")
+    data_quality = dbt_task("data_quality", "test --target prod --select test_type:singular")
 
-    deps >> source_freshness >> build_seeds >> build_staging >> build_intermediate >> build_marts
+    deps >> source_freshness >> build_seeds >> build_staging >> build_intermediate >> build_marts >> data_quality
 
 
 dbt_build()

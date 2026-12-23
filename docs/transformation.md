@@ -131,6 +131,12 @@ Every model is tested on its keys: surrogate and natural keys are unique and not
 - **Row counts.** `dim_indicator` and `dim_population_type` are compared with their seeds.
 - **Seeds** have their own uniqueness and not-null tests.
 - **Source freshness** is a separate monitor. `dbt source freshness` warns after 30 days and errors after 90 days without a load, and it does not block `dbt build`.
+- **Custom tests.** Three singular tests in `dbt/tests/` check rules that span several models and cannot be written as a column test:
+  - `assert_no_aggregates_in_country_marts`: no World Bank aggregate (region or income group, such as `WLD`) appears in `dim_country` or in any mart's country columns.
+  - `assert_unhcr_codes_mapped_or_flagged`: every UNHCR country code that has data is either in the crosswalk to an ISO3 code or explicitly flagged as special, so a new code is surfaced instead of being silently dropped.
+  - `assert_indicator_values_in_plausible_range`: every value in `fct_indicator_annual` lies within a plausible range for its indicator (for example 0 to 100 for percentages), and every indicator has a range defined. The ranges are listed in the test itself.
+
+  A singular test returns the rows that break the rule, so it passes when it returns no rows. In the Airflow DAG they run together in a final `data_quality` task, after all models are built.
 
 ## 6. Known limitations
 
