@@ -28,10 +28,10 @@ The pipeline follows an ELT pattern: data is extracted from public APIs, landed 
 | --- | --- | --- |
 | Extract | Python extractors *(planned)* | Call the World Bank and UNHCR APIs and write the responses to S3 as JSON |
 | Land | AWS S3 | Keep an immutable, versioned copy of every extracted file |
-| Load | Snowflake external stages + `COPY INTO` *(planned)* | Copy the files into raw tables without changing their content |
+| Load | Snowflake external stages + `COPY INTO` | Copy the files into raw tables without changing their content |
 | Transform | dbt | Clean, join and model the raw data into analysis-ready marts |
 | Serve | Streamlit dashboard *(planned)* | Read the marts and present the analysis |
-| Orchestrate | Apache Airflow *(planned)* | Run extract → load → transform on a schedule |
+| Orchestrate | Apache Airflow | Run extract → load → transform on a schedule |
 
 Keeping raw data unchanged until it reaches the warehouse means every transformation can be re-run from the original files, and any value in a mart can be traced back to the API response it came from.
 

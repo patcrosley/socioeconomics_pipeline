@@ -1,10 +1,10 @@
-# socioeconomics_pipeline
+# World Bank & UNHCR Socioeconomics Pipeline
 
-An end-to-end data pipeline that brings together World Bank and UNHCR data to answer one question:
+An **end-to-end data pipeline** that brings together **World Bank** and **UNHCR** data via API to answer the following question:
 
 > **How do poverty, inequality, and forced displacement relate across countries and over time, and how reliable is the underlying data?**
 
-The pipeline extracts data from public APIs, stores it as raw JSON in S3, loads it into Snowflake, models it with dbt, and serves the results through a dashboard, with Airflow orchestrating the whole flow.
+The pipeline extracts data from public **APIs**, stores it as raw JSON in **S3**, loads it into **Snowflake**, models it with **dbt**, and serves the results through a **Streamlit dashboard**, with **Airflow** orchestrating the whole data pipeline.
 
 ## Data sources
 
@@ -15,19 +15,43 @@ The pipeline extracts data from public APIs, stores it as raw JSON in S3, loads 
 
 ## Architecture
 
-```
-World Bank API ─┐
-                ├─► extractors ─► S3 (raw JSON) ─► Snowflake RAW ─► dbt ─► marts ─► dashboard
-UNHCR API ──────┘                                                  (staging → intermediate → marts)
-
-                         └──────────────── orchestrated by Airflow ────────────────┘
-```
+![Architecture](docs/img/architecture.png)
 
 - **Raw layer:** files land in S3 unchanged and are loaded into Snowflake as `VARIANT` payloads with load metadata (`_source_file`, `_extract_dt`, `_loaded_at`, …), so every row can be traced back to the file it came from.
-- **Transformation:** dbt builds `staging` (cleaned, typed views), `intermediate` (joined and reshaped views) and `marts` (analysis-ready tables).
+- **Transformation:** dbt builds `staging` (cleaned, typed views), `intermediate` (the latest record per key and the country crosswalk) and `marts` (a star schema plus four analytics marts).
+- **Orchestration:** four Airflow DAGs extract, load and build in sequence. Each DAG starts when the data it needs has been updated, and the two extraction DAGs run weekly.
 - **Environments:** `socio_dev` (transient database, cheaper storage) and `socio_prod` (permanent database), built from the same scripts.
 - **Access control:** separate roles for loading (`socio_loader`), transforming (`socio_transformer`) and reporting (`socio_reporter`), with key-pair-authenticated service users.
 - **Cost control:** a single XS warehouse with 60-second auto-suspend and a monthly resource monitor that suspends it at its credit quota.
+
+## Documentation
+
+Each part of the pipeline has a **design document** in [`docs/`](docs), which explains what was built and why, and a README next to the code, which explains how to run it.
+
+### Architecture and setup
+
+- [`docs/architecture.md`](docs/architecture.md): the overall design: data flow, AWS, Snowflake, dbt, security, environments, cost control and known limitations.
+- [`docs/setup.md`](docs/setup.md): how to rebuild the project from scratch: prerequisites, key-pair authentication, AWS, Snowflake and dbt, with troubleshooting.
+
+### Infrastructure
+
+- [`infra/aws/README.md`](infra/aws/README.md): the CloudFormation stack for the raw bucket and the IAM access for Snowflake and the extractors, and how to deploy it.
+- [`snowflake/README.md`](snowflake/README.md): the setup scripts for the warehouse, roles, databases, stages, raw tables and grants, and the `apply.py` tool that runs them.
+
+### Extraction
+
+- [`docs/extraction.md`](docs/extraction.md): what is extracted from each API, the S3 layout, error handling, re-runs and known limitations.
+- [`extractors/README.md`](extractors/README.md): installing and running the Python extractors.
+
+### Transformation
+
+- [`docs/transformation.md`](docs/transformation.md): the dbt layers, naming conventions, the model catalogue, design decisions, data quality tests and limitations, with entity relationship diagrams.
+- [`dbt/README.md`](dbt/README.md): the dbt setup, commands and directory layout.
+
+### Orchestration
+
+- [`docs/orchestration.md`](docs/orchestration.md): the four Airflow DAGs, how they trigger each other through assets, the weekly schedule, design decisions, failure handling and limitations.
+- [`airflow/`](airflow): running Airflow locally with the Astro CLI, its credentials and mounts, and troubleshooting.
 
 ## Tech stack
 
@@ -36,31 +60,35 @@ UNHCR API ──────┘                                                 
 | Cloud storage & IAM | AWS S3, IAM, CloudFormation |
 | Warehouse | Snowflake |
 | Transformation | dbt (with `dbt_utils`) |
-| Orchestration | Apache Airflow |
-| Languages | Python, SQL (Jinja-templated) |
+| Orchestration | Apache Airflow (Astro CLI, Docker) |
+| Languages | Python, SQL (Jinja-templated), Powershell |
 | Code quality | pre-commit, sqlfluff, cfn-lint, ruff |
 
 ## Repository layout
 
-```
-├── airflow/      Airflow DAGs
-├── config/       Shared pipeline configuration
-├── dashboard/    Dashboard app on top of the marts
-├── dbt/          dbt project (staging, intermediate, marts)
-├── docs/         Project documentation
-├── extractors/   Python extractors: APIs → S3
-├── infra/aws/    CloudFormation stack for the S3 bucket and IAM roles, plus deploy script
-└── snowflake/    Idempotent setup scripts (warehouse, roles, databases, stages, raw tables, grants) and apply.py
-```
+| Folder | Contents |
+|---|---|
+| [`extractors/`](extractors) | Python extractors that pull the World Bank and UNHCR APIs into S3 |
+| [`infra/aws/`](infra/aws) | CloudFormation stack for the S3 bucket and IAM roles, plus a deploy script |
+| [`snowflake/`](snowflake) | Idempotent setup scripts (warehouse, roles, databases, stages, raw tables, grants), `apply.py` and the load script |
+| [`dbt/`](dbt) | dbt project: staging, intermediate and marts |
+| [`airflow/`](airflow) | Airflow DAGs, tests and the local Astro setup |
+| [`dashboard/`](dashboard) | Dashboard app on top of the marts |
+| [`scripts/`](scripts) | Helper scripts: ERD generation and the description check |
+| [`config/`](config) | Shared pipeline configuration: the indicator and dataset lists |
+| [`docs/`](docs) | Project documentation |
 
 ## Getting started
+
+The full, step-by-step guide is [`docs/setup.md`](docs/setup.md). The short version:
 
 ### Prerequisites
 
 - Python 3.11+
 - AWS CLI, configured with credentials for the target account
 - A Snowflake account and a user with key-pair authentication
-- dbt with the Snowflake adapter (`dbt-snowflake`)
+- dbt (see [`dbt/README.md`](dbt/README.md) for the version and install)
+- Docker Desktop and the Astro CLI, to run Airflow
 
 ### 1. Clone and install tooling
 
@@ -104,6 +132,16 @@ dbt deps
 dbt debug
 ```
 
+### 5. Run the pipeline with Airflow
+
+```powershell
+cd airflow
+copy .env.example .env    # then fill in your values
+astro dev start
+```
+
+Unpause the four DAGs in the UI at http://localhost:8080 and trigger `ingest_worldbank` and `ingest_unhcr`. The load and the dbt build start by themselves. Credentials, mounts and commands are described in the [Airflow README](airflow).
+
 ## Development workflow
 
 - `main` holds released work and `dev` is the integration branch.
@@ -123,5 +161,5 @@ The project is built in milestones, each delivering one layer of the pipeline. P
 3. **Loading:** loading the S3 files into Snowflake's raw tables.
 4. **Transformation:** dbt models from staging through marts, with tests and documentation.
 5. **Orchestration:** Airflow DAGs that run extraction, loading and dbt on a schedule.
-6. **Data quality:** checks on completeness, freshness and consistency across sources, to answer the "how reliable is the data" half of the question.
-7. **Dashboard:** a dashboard that explores the relationships between poverty, inequality and displacement.
+6. **Data quality:** checks on completeness, freshness and consistency across sources, to answer the "how reliable is the data" half of the question. *(in progress)*
+7. **Dashboard:** a dashboard that explores the relationships between poverty, inequality and displacement. *(planned)*
