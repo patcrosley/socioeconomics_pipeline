@@ -15,6 +15,11 @@ GRANT USAGE ON SCHEMA {{ db }}.raw TO ROLE socio_transformer;
 GRANT INSERT, SELECT ON ALL TABLES IN SCHEMA {{ db }}.raw TO ROLE socio_loader;
 GRANT INSERT, SELECT ON FUTURE TABLES IN SCHEMA {{ db }}.raw TO ROLE socio_loader;
 
+GRANT USAGE ON ALL STAGES IN SCHEMA {{ db }}.raw TO ROLE socio_loader;
+GRANT USAGE ON FUTURE STAGES IN SCHEMA {{ db }}.raw TO ROLE socio_loader;
+GRANT USAGE ON ALL FILE FORMATS IN SCHEMA {{ db }}.raw TO ROLE socio_loader;
+GRANT USAGE ON FUTURE FILE FORMATS IN SCHEMA {{ db }}.raw TO ROLE socio_loader;
+
 GRANT SELECT ON ALL TABLES IN SCHEMA {{ db }}.raw TO ROLE socio_transformer;
 GRANT SELECT ON FUTURE TABLES IN SCHEMA {{ db }}.raw TO ROLE socio_transformer;
 
