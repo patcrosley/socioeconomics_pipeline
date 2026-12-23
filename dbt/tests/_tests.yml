@@ -1,0 +1,15 @@
+data_tests:
+  - name: assert_no_aggregates_in_country_marts
+    description: >
+      World Bank aggregates must not appear as countries.
+      Checks dim_country and the analytics marts against the aggregates in the World Bank
+      country list.
+  - name: assert_unhcr_codes_mapped_or_flagged
+    description: >
+      Every UNHCR country code in the population data (origin and asylum) is in the country map, with
+      an ISO3 code or the special flag, so no data is dropped silently. Codes that appear only in
+      UNHCR's country list carry no data and are not checked.
+  - name: assert_indicator_values_in_plausible_range
+    description: >
+      Indicator values in fct_indicator_annual are inside a wide plausible range per indicator,
+      and every indicator has a range. Catches a broken source or a change of units.
