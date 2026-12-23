@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 
 import snowflake.connector
+from cryptography.hazmat.primitives import serialization
 from dotenv import load_dotenv
 
 # parametrised the query to avoid 6 nearly identical queries in a separate .sql file
@@ -35,12 +36,28 @@ loads = [
 ]
 
 
+def load_private_key() -> bytes:
+    """Read the PEM key and return it as unencrypted DER bytes.
+
+    The key is read here rather than passed as private_key_file: the connector rejects key files
+    that are group/world-writable, and files bind-mounted from Windows into the Airflow container
+    always show up as 0777 (drvfs mounts cannot carry Unix permissions).
+    """
+    path = Path(os.path.expanduser(os.environ["SNOWFLAKE_PRIVATE_KEY_PATH"]))
+    passphrase = os.environ.get("SNOWFLAKE_PRIVATE_KEY_PASSPHRASE") or None
+    key = serialization.load_pem_private_key(path.read_bytes(), password=passphrase.encode() if passphrase else None)
+    return key.private_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+
+
 def connect():
     return snowflake.connector.connect(
         account=os.environ["SNOWFLAKE_ACCOUNT"],
         user=os.environ["SNOWFLAKE_USER"],
-        private_key_file=os.path.expanduser(os.environ["SNOWFLAKE_PRIVATE_KEY_PATH"]),
-        private_key_file_pwd=os.environ.get("SNOWFLAKE_PRIVATE_KEY_PASSPHRASE") or None,
+        private_key=load_private_key(),
         role="socio_loader",
         warehouse="socio_wh",
         database="socio_prod",
