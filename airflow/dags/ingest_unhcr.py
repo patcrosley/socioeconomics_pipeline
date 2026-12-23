@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta, timezone
 
-from airflow.sdk import Asset, dag, get_current_context, task  # type: ignore
+from airflow.sdk import Asset, CronTriggerTimetable, dag, get_current_context, task  # type: ignore
 
 
 @dag(
-    dag_id="ingest_uhncr",
+    dag_id="ingest_unhcr",
     description="Extract UNHCR population statistics and country ref data to S3.",
-    schedule=None,
+    # Weekly, Monday 09:00 Bangkok time (02:00 UTC, so the UTC extract_dt equals the local date)
+    schedule=CronTriggerTimetable("0 9 * * 1", timezone="Asia/Bangkok"),
     start_date=datetime(2026, 1, 1),
     catchup=False,
     default_args={
