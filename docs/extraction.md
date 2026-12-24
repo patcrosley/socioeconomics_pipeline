@@ -180,7 +180,7 @@ A failed indicator or dataset can be re-run on its own with `--only`, without ex
 - **One file per page.** Pages are written as they arrive, a failed run keeps the pages it already wrote, and the API's own paging metadata stays in the file.
 - **Config-driven.** Indicators and datasets are YAML, validated with a strict schema. Adding a World Bank indicator needs no code change.
 - **Date in the path.** Partitioning by `extract_dt` means extractions never overwrite each other, the load step knows each file's extraction date without opening it, and comparing extractions shows how the sources revise their data.
-- **Write-only access.** The extractors' IAM policy allows `PutObject` on `worldbank/*` and `unhcr/*` only. They can't read, list or delete anything in the bucket.
+- **Write-only access.** The extractors' IAM policy allows `PutObject` on `worldbank/*` and `unhcr/*`, plus `ListBucket` on the bucket. They can't read or delete anything in it.
 - **Fail loudly, but finish.** Every problem is reported and turns the exit code to `1`, but one bad indicator doesn't stop the others from landing.
 
 ## 9. Known limitations
