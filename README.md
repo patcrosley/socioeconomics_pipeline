@@ -66,14 +66,6 @@ flowchart LR
 - **Access control:** separate roles for loading (`socio_loader`), transforming (`socio_transformer`) and reporting (`socio_reporter`), with key-pair-authenticated service users.
 - **Cost control:** a single XS warehouse with 60-second auto-suspend and a monthly resource monitor that suspends it at its credit quota.
 
-## Dashboard
-
-A one-page Streamlit app with two charts: how displacement relates to poverty and inequality, and how complete the data behind that comparison is. It reads CSV snapshots of the analytics marts, so it keeps working after the Snowflake trial ends. See [`docs/dashboard.md`](docs/dashboard.md).
-
-![Displacement versus poverty](docs/img/dashboard-displacement-vs-poverty.png)
-
-![Data coverage](docs/img/dashboard-data-coverage.png)
-
 ## Documentation
 
 Each part of the pipeline has a **design document** in [`docs/`](docs), which explains what was built and why, and a README next to the code, which explains how to run it.
