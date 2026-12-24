@@ -15,6 +15,12 @@ The pipeline extracts data from public **APIs**, stores it as raw JSON in **S3**
 
 ## Architecture
 
+The conceptual view:
+
+![Architecture](docs/img/architecture.png)
+
+The same pipeline with its Snowflake layers, Airflow DAGs and the dashboard's data path:
+
 ```mermaid
 flowchart LR
     wb["World Bank API"]
