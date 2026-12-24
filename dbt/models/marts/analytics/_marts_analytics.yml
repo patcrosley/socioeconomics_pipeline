@@ -315,3 +315,66 @@ models:
         description: Change divided by the years since the previous observation, so gaps of different length can be compared.
       - name: mit_data_as_of
         description: "{{ doc('col_data_as_of') }}"
+
+  - name: mart_data_coverage
+    description: How complete each indicator is for each country. One row per real World Bank country and indicator, including countries with no observation, which show zero years. The window runs from 2000 to the latest year published for the indicator.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "mdc_years_with_data <= mdc_years_in_window"
+    columns:
+      - name: mdc_sk
+        description: "{{ doc('col_sk') }}"
+        data_tests:
+          - unique
+          - not_null
+      - name: mdc_nk
+        description: Country ISO3 code and indicator code joined with an underscore.
+        data_tests:
+          - unique
+          - not_null
+      - name: mdc_country_iso3
+        description: ISO3 code of the country.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_country')
+                field: dc_country_iso3
+      - name: mdc_country_name
+        description: Country name.
+      - name: mdc_region
+        description: Region of the country.
+      - name: mdc_income_level_name
+        description: World Bank income classification of the country. Empty when unclassified.
+      - name: mdc_indicator_code
+        description: World Bank indicator code.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_indicator')
+                field: di_indicator_code
+      - name: mdc_indicator_name
+        description: Full indicator name, including its unit.
+      - name: mdc_theme
+        description: Theme of the indicator.
+      - name: mdc_years_in_window
+        description: Number of years from 2000 to the latest year published for the indicator.
+      - name: mdc_years_with_data
+        description: Number of years in the window with a value. Zero when the country has no observation.
+      - name: mdc_coverage_pct
+        description: Years with data as a percentage of the years in the window.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+      - name: mdc_first_year
+        description: First year with a value. Empty when there is no observation.
+      - name: mdc_last_year
+        description: Latest year with a value. Empty when there is no observation.
+      - name: mdc_years_since_last
+        description: Years between the latest value and the latest year published for the indicator. Zero means up to date.
+      - name: mdc_data_as_of
+        description: "{{ doc('col_data_as_of') }}"

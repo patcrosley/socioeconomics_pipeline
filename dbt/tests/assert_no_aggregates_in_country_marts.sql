@@ -7,6 +7,7 @@
     ('mart_origin_country_conditions', 'mocc_origin_iso3'),
     ('mart_origin_country_conditions', 'mocc_asylum_iso3'),
     ('mart_inequality_trends', 'mit_country_iso3'),
+    ('mart_data_coverage', 'mdc_country_iso3'),
 ] %}
 
 WITH
