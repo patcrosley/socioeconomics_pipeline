@@ -15,7 +15,49 @@ The pipeline extracts data from public **APIs**, stores it as raw JSON in **S3**
 
 ## Architecture
 
+The conceptual view:
+
 ![Architecture](docs/img/architecture.png)
+
+The same pipeline with its Snowflake layers, Airflow DAGs and the dashboard's data path:
+
+```mermaid
+flowchart LR
+    wb["World Bank API"]
+    un["UNHCR API"]
+    ex["Python extractors<br/>ingest_worldbank, ingest_unhcr"]
+    s3[("S3 raw bucket<br/>JSON files")]
+
+    subgraph sf["Snowflake"]
+        raw["RAW tables<br/>VARIANT + load metadata<br/>load_raw_to_snowflake"]
+        subgraph dbt["dbt models: dbt_build"]
+            direction TB
+            stg["staging<br/>typed views"]
+            int["intermediate<br/>latest per key, country crosswalk"]
+            core["marts: core<br/>star schema"]
+            ana["marts: analytics<br/>one table per question"]
+            stg --> int --> core --> ana
+        end
+        raw --> dbt
+    end
+
+    csv["CSV snapshots"]
+    app["Streamlit dashboard"]
+
+    wb --> ex
+    un --> ex
+    ex --> s3
+    s3 -->|COPY INTO| raw
+    dbt -.->|manual download| csv --> app
+
+    subgraph af["Airflow: weekly, each DAG starts when its input asset is updated"]
+        d1["ingest_worldbank"]
+        d2["ingest_unhcr"]
+        d3["load_raw_to_snowflake"]
+        d4["dbt_build"]
+        d1 & d2 --> d3 --> d4
+    end
+```
 
 - **Raw layer:** files land in S3 unchanged and are loaded into Snowflake as `VARIANT` payloads with load metadata (`_source_file`, `_extract_dt`, `_loaded_at`, …), so every row can be traced back to the file it came from.
 - **Transformation:** dbt builds `staging` (cleaned, typed views), `intermediate` (the latest record per key and the country crosswalk) and `marts` (a star schema plus four analytics marts).

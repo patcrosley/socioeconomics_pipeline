@@ -6,7 +6,7 @@ This document describes how World Bank and UNHCR data gets from the public APIs 
 
 Extraction is the first step of the ELT flow. The extractors call the APIs, check that each response looks like data, and write it to S3 unchanged. They do not clean, filter or reshape anything: that happens in dbt.
 
-![Extraction flow](img/load_flow.svg)
+![Extraction flow](img/load_flow.png)
 
 | Component | File | Responsibility |
 |---|---|---|
