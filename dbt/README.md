@@ -1,12 +1,12 @@
 # dbt
 
-The role of dbt in this project is to transform raw World Bank and UNHCR data in Snowflake into a tested star schema and four analytics marts. The design, conventions and known limitations are described in [`docs/transformation.md`](../docs/transformation.md). This document, on the other hand, focuses on the dbt setup, commands and directory layout.
+The role of dbt in this project is to transform raw World Bank and UNHCR data in Snowflake into a tested star schema and five analytics marts. The design, conventions and known limitations are described in [`docs/transformation.md`](../docs/transformation.md). This document, on the other hand, focuses on the dbt setup, commands and directory layout.
 
 ## Setup
 
-1. Install the dependencies in a virtual environment: `dbt-snowflake`. Package dependencies are installed with `dbt deps` and are pinned in `package-lock.yml`, which is committed.
+1. Install dbt in a virtual environment with `pip install dbt==2.0.14`, the version the Airflow image installs, so local and orchestrated builds behave the same (see [`docs/setup.md`](../docs/setup.md#2-local-environment)). Package dependencies are installed with `dbt deps` and are pinned in `package-lock.yml`, which is committed.
 2. Copy `.env.example` to `.env` and fill in the `DBT_*` variables. The `.env` file is never committed. dbt uses its own service user with key-pair authentication, so it can never run as the admin user, and the private key stays outside the repository.
-3. Load the variables into your session with `load-env.ps1` before running dbt.
+3. Load the variables into your session with `.\load_env.ps1` before running dbt.
 4. `profiles.yml` in this folder reads everything from the environment, so it holds no credentials.
 
 ## Commands
@@ -31,7 +31,7 @@ The dev target builds into your own schema and reads the production raw tables. 
 |---|---|
 | `models/staging` | Views over the raw tables, plus `_sources.yml` with freshness thresholds |
 | `models/intermediate` | Latest-record models and the country crosswalk |
-| `models/marts` | Dimensions, facts and the four analytics marts |
+| `models/marts` | Dimensions, facts and the five analytics marts |
 | `models/docs.md` | Shared documentation blocks used in descriptions |
 | `seeds` | Country map, indicator themes and population types |
 | `macros` | `latest` (newest row per key) and `generate_schema_name` |

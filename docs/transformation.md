@@ -10,7 +10,7 @@ Data moves through five layers. Each layer has one job, and rules that belong to
 raw  ->  staging  ->  intermediate  ->  marts: core  ->  marts: analytics
 ```
 
-| Layer | Schema | Purpose | Materialization |
+| Layer | Schema | Purpose | Materialisation |
 |---|---|---|---|
 | **Raw** | `socio_prod.raw` | Six tables, one row per JSON page file from S3, loaded by Snowflake with the file name and load time. | Table, loaded by Snowflake and not built by dbt |
 | **Staging** | `socio_prod.staging` | One model per raw table. Flatten the JSON, cast types, rename, trim, turn blank strings into NULL. | View |
@@ -137,7 +137,7 @@ Every model is tested on its keys: surrogate and natural keys are unique and not
 - **Custom tests.** Four singular tests in `dbt/tests/` check rules that span several models and cannot be written as a column test:
   - `assert_no_aggregates_in_country_marts`: no World Bank aggregate (region or income group, such as `WLD`) appears in `dim_country` or in any mart's country columns.
   - `assert_unhcr_codes_mapped_or_flagged`: every UNHCR country code that has data is either in the crosswalk to an ISO3 code or explicitly flagged as special, so a new code is surfaced instead of being silently dropped.
-  - `assert_indicator_values_in_plausible_range`: every value in `fct_indicator_annual` lies within a plausible range for its indicator (for example 0 to 100 for percentages), and every indicator has a range defined. The ranges are listed in the test itself.
+  - `assert_indicators_in_plausible_range`: every value in `fct_indicator_annual` lies within a plausible range for its indicator (for example 0 to 100 for percentages), and every indicator has a range defined. The ranges are listed in the test itself.
   - `assert_data_coverage_has_full_grid`: `mart_data_coverage` has exactly one row per real World Bank country and indicator, so a country with no data cannot disappear from the mart.
 
   A singular test returns the rows that break the rule, so it passes when it returns no rows. In the Airflow DAG they run together in a final `data_quality` task, after all models are built.

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "socio-extractors"
 version = "0.1.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.6",
     "pydantic-settings>=2.2",
