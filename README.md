@@ -53,6 +53,11 @@ Each part of the pipeline has a **design document** in [`docs/`](docs), which ex
 - [`docs/orchestration.md`](docs/orchestration.md): the four Airflow DAGs, how they trigger each other through assets, the weekly schedule, design decisions, failure handling and limitations.
 - [`airflow/`](airflow): running Airflow locally with the Astro CLI, its credentials and mounts, and troubleshooting.
 
+### Dashboard
+
+- [`docs/dashboard.md`](docs/dashboard.md): what the two charts show, why the app reads CSV snapshots of the marts, how to interpret it, and limitations.
+- [`dashboard/README.md`](dashboard/README.md): running the Streamlit app and refreshing its data snapshot.
+
 ## Tech stack
 
 | Area | Tools |
@@ -61,6 +66,7 @@ Each part of the pipeline has a **design document** in [`docs/`](docs), which ex
 | Warehouse | Snowflake |
 | Transformation | dbt (with `dbt_utils`) |
 | Orchestration | Apache Airflow (Astro CLI, Docker) |
+| Dashboard | Streamlit, Altair |
 | Languages | Python, SQL (Jinja-templated), Powershell |
 | Code quality | pre-commit, sqlfluff, cfn-lint, ruff |
 
@@ -73,7 +79,7 @@ Each part of the pipeline has a **design document** in [`docs/`](docs), which ex
 | [`snowflake/`](snowflake) | Idempotent setup scripts (warehouse, roles, databases, stages, raw tables, grants), `apply.py` and the load script |
 | [`dbt/`](dbt) | dbt project: staging, intermediate and marts |
 | [`airflow/`](airflow) | Airflow DAGs, tests and the local Astro setup |
-| [`dashboard/`](dashboard) | Dashboard app on top of the marts |
+| [`dashboard/`](dashboard) | Streamlit app that reads CSV snapshots of the analytics marts |
 | [`scripts/`](scripts) | Helper scripts: ERD generation and the description check |
 | [`config/`](config) | Shared pipeline configuration: the indicator and dataset lists |
 | [`docs/`](docs) | Project documentation |
@@ -161,5 +167,5 @@ The project is built in milestones, each delivering one layer of the pipeline. P
 3. **Loading:** loading the S3 files into Snowflake's raw tables.
 4. **Transformation:** dbt models from staging through marts, with tests and documentation.
 5. **Orchestration:** Airflow DAGs that run extraction, loading and dbt on a schedule.
-6. **Data quality:** checks on completeness, freshness and consistency across sources, to answer the "how reliable is the data" half of the question. *(in progress)*
-7. **Dashboard:** a dashboard that explores the relationships between poverty, inequality and displacement. *(planned)*
+6. **Data quality:** checks on completeness, freshness and consistency across sources, to answer the "how reliable is the data" half of the question.
+7. **Dashboard:** a dashboard that explores the relationships between poverty, inequality and displacement.
