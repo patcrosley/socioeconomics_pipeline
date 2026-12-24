@@ -2,8 +2,6 @@
 
 This document describes how the pipeline is built and why. For step-by-step instructions, see [setup.md](setup.md).
 
-Parts marked *(planned)* belong to later milestones and describe the intended design, not code that exists yet.
-
 ## Contents
 
 1. [Overview](#1-overview)
@@ -26,11 +24,11 @@ The pipeline follows an ELT pattern: data is extracted from public APIs, landed 
 
 | Layer | Technology | Responsibility |
 | --- | --- | --- |
-| Extract | Python extractors *(planned)* | Call the World Bank and UNHCR APIs and write the responses to S3 as JSON |
+| Extract | Python extractors | Call the World Bank and UNHCR APIs and write the responses to S3 as JSON |
 | Land | AWS S3 | Keep an immutable, versioned copy of every extracted file |
 | Load | Snowflake external stages + `COPY INTO` | Copy the files into raw tables without changing their content |
 | Transform | dbt | Clean, join and model the raw data into analysis-ready marts |
-| Serve | Streamlit dashboard *(planned)* | Read the marts and present the analysis |
+| Serve | Streamlit dashboard | Present the analysis from CSV snapshots of the analytics marts |
 | Orchestrate | Apache Airflow | Run extract → load → transform on a schedule |
 
 Keeping raw data unchanged until it reaches the warehouse means every transformation can be re-run from the original files, and any value in a mart can be traced back to the API response it came from.
@@ -39,17 +37,18 @@ Keeping raw data unchanged until it reaches the warehouse means every transforma
 
 1. **Extract.** An extractor requests one dataset from an API and writes the response to S3 under the source's prefix (`worldbank/` or `unhcr/`).
 2. **Land.** S3 stores the file. Versioning keeps earlier copies if the same key is written again.
-3. **Load.** `COPY INTO` reads new files through an external stage and inserts one row per JSON record into the matching raw table, together with load metadata.
+3. **Load.** `COPY INTO` reads new files through an external stage and inserts one row per file, which holds one API response page, into the matching raw table, together with load metadata. Staging flattens each page into one row per record.
 4. **Transform.** dbt reads the raw tables and builds staging, intermediate and mart models.
-5. **Serve.** The dashboard queries the marts.
+5. **Serve.** The dashboard reads CSV snapshots of the analytics marts, downloaded by hand, so it needs no Snowflake connection (see [dashboard.md](dashboard.md)).
 
 ### Sources and raw tables
 
 | Source | Raw table | Content |
 | --- | --- | --- |
 | World Bank | `worldbank_indicator_values` | Indicator values by country and year |
-| World Bank | `worldbank_indicators` | Indicator metadata |
 | World Bank | `worldbank_countries` | Country metadata (region, income group, …) |
+| World Bank | `worldbank_income_levels` | Income level codes and names |
+| World Bank | `worldbank_indicator_definitions` | Indicator metadata (name, unit, source, description) |
 | UNHCR | `unhcr_population` | Forcibly displaced populations by origin and asylum country |
 | UNHCR | `unhcr_countries` | Country metadata |
 
@@ -98,8 +97,8 @@ Files are split by source into top-level prefixes, `worldbank/` and `unhcr/`. Ea
 | Schema | Written by | Content |
 | --- | --- | --- |
 | `raw` | `COPY INTO` | Source data exactly as received |
-| `staging` | dbt | One model per raw table: typed, renamed, deduplicated |
-| `intermediate` | dbt | Joins and reshaping shared by several marts |
+| `staging` | dbt | One model per raw table: flattened, typed and renamed. Keeps every extraction |
+| `intermediate` | dbt | The latest row per key, and the country crosswalk shared by several marts |
 | `marts` | dbt | Analysis-ready tables read by the dashboard |
 
 Each layer only reads from the one below it, and each role only has access to the layers it needs (see [Security](#6-security)).
@@ -110,7 +109,7 @@ Every raw table has the same shape:
 
 | Column | Type | Filled from |
 | --- | --- | --- |
-| `payload` | `VARIANT` | The JSON record |
+| `payload` | `VARIANT` | The JSON body of one page file, paging metadata included |
 | `_source_file` | `VARCHAR` | `METADATA$FILENAME` |
 | `_source_row_number` | `NUMBER` | `METADATA$FILE_ROW_NUMBER` |
 | `_extract_dt` | `DATE` | The extraction date, taken from the file path |
@@ -120,8 +119,8 @@ Every raw table has the same shape:
 Why:
 
 - **`VARIANT` instead of typed columns.** A field the API adds, removes or renames doesn't break the load; changes are handled in staging, where they're visible and tested. Loading also stays the same for every source.
-- **Metadata columns.** Every row can be traced to a file and a line within it, and the load history shows when each extract arrived. This supports the second half of the research question (how reliable the data is): revisions between extracts can be detected by comparing the same record across `_extract_dt` values.
-- **Append-only.** Raw tables are never updated or truncated. Deduplication and picking the latest version of a record happen in staging.
+- **Metadata columns.** Every row can be traced to the page file it came from, and the load history shows when each extract arrived. This supports the second half of the research question (how reliable the data is): revisions between extracts can be detected by comparing the same record across `_extract_dt` values.
+- **Append-only.** Raw tables are never updated or truncated. Staging keeps every extraction too, and the intermediate `*_latest` models pick the newest row per key (see [transformation.md](transformation.md#4-key-design-decisions)).
 
 ## 5. dbt
 
@@ -130,7 +129,7 @@ The dbt project (`dbt/`, profile `socioeconomic`) owns all transformations.
 | Folder | Materialisation | Why |
 | --- | --- | --- |
 | `models/staging` | view | Thin layer over raw; views are free to store and always current |
-| `models/intermediate` | view | Building blocks, not queried directly |
+| `models/intermediate` | table | Picking the latest row per key scans every extraction held in staging; a table does that once per build instead of in every mart that reads it |
 | `models/marts` | table | Queried by the dashboard; tables keep it fast and keep queries off the raw data |
 
 The materialisations are defaults set in `dbt_project.yml`; individual models can override them (for example, an incremental model if a source grows large).
@@ -159,7 +158,7 @@ Access is granted to roles, never directly to users. Each role matches one job:
 
 | Service user | Roles |
 | --- | --- |
-| `svc_airflow` | `socio_loader`, `socio_transformer` (it loads data and then triggers dbt) |
+| `svc_airflow` | `socio_loader`, `socio_transformer` (the second grant is unused: Airflow runs dbt as `svc_dbt`, see [Known limitations](#11-known-limitations)) |
 | `svc_dbt` | `socio_transformer` |
 | `svc_dashboard` | `socio_reporter` |
 
@@ -220,10 +219,11 @@ Work is done on `feature/NNN-*` branches and merged into `dev` through pull requ
 
 ## 11. Known limitations
 
-These are deliberate trade-offs or open items from milestone 1:
+These are deliberate trade-offs or open items in release 1.0:
 
 - **One bucket for dev and prod.** The bucket is named `socio-dev-raw-…` but also serves prod. Renaming it would mean migrating the data and re-creating the storage integration and stages.
-- **Account-specific values in scripts.** The bucket name, IAM role ARN and the `svc_airflow` public key are hardcoded in the Snowflake scripts rather than read from `.env`.
+- **Account-specific values in scripts.** The bucket name, IAM role ARN and the public keys of the three service users are hardcoded in the Snowflake scripts rather than read from `.env`.
 - **Two-step AWS/Snowflake setup.** The IAM role's trust policy needs values that only exist after the storage integration is created, so the stack is deployed twice on a fresh setup.
 - **One shared warehouse.** Loading, dbt and dashboard queries compete for the same XS warehouse. That's fine at this data volume; a separate warehouse per workload would isolate them if it becomes a bottleneck.
-- **Manual service user keys.** `svc_dbt` and `svc_dashboard` get their public keys through a manual `ALTER USER` step.
+- **Unused transformer grant.** `svc_airflow` holds `socio_transformer`, but in Airflow dbt runs as `svc_dbt`, so the grant could be revoked in `02_roles_and_users.sql` to give the loader the least privilege it needs.
+- **Manual key rotation.** The service users are created with `IF NOT EXISTS`, so a key changed in the script is not applied to an existing user. Rotating a key needs a manual `ALTER USER` step.

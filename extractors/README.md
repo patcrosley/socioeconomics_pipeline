@@ -10,7 +10,7 @@ Python extractors that pull World Bank and UNHCR data from their public APIs and
    pip install -e "extractors[dev]"
    ```
 
-   This installs the dependencies from `pyproject.toml` and the two commands `socio-extract` and `socio-extract-unhcr`. `[dev]` adds pytest, moto and ruff. Python 3.10 or newer is required.
+   This installs the dependencies from `pyproject.toml` and the two commands `socio-extract` and `socio-extract-unhcr`. `[dev]` adds pytest, moto and ruff. Python 3.11 or newer is required.
 
 2. Copy the root `.env.example` to `.env` and set `RAW_BUCKET` to the `BucketName` output of the AWS stack (see [setup.md](../docs/setup.md#4-aws-deploy-the-bucket-and-iam-roles)). The `.env` file is never committed.
 

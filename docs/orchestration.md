@@ -108,7 +108,7 @@ The pipeline is safe to run again:
 
 ## 9. Limitations
 
-- **Local only.** Airflow runs in Docker on a laptop. If the laptop or Docker is not running at 09:00 on a Monday, nothing runs that week. Running it on a server is considered in the next release, but also not entirely cost-effective for a portfolio project.
+- **Local only.** Airflow runs in Docker on a laptop. If the laptop or Docker is not running at 09:00 on a Monday, nothing runs that week. Release 1.1 moves Airflow to an EC2 instance, so the scheduled runs no longer depend on a laptop (see [Planned](#10-planned)).
 - **Not built to run unattended.** There is no alerting, and the scheduled runs are expected to be rare.
 - **Snowflake trial.** The project runs on a Snowflake trial account. After the trial ends the pipeline cannot be re-run without configuring another trial account, and this document and the screenshots record a verified run.
 - **The freshness check is always green here.** `dbt_build` starts right after the load, so the data is always fresh at that moment. The check becomes useful only when it runs on its own schedule, independently of the load.

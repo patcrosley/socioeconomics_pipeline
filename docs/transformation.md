@@ -10,7 +10,7 @@ Data moves through five layers. Each layer has one job, and rules that belong to
 raw  ->  staging  ->  intermediate  ->  marts: core  ->  marts: analytics
 ```
 
-| Layer | Schema | Purpose | Materialization |
+| Layer | Schema | Purpose | Materialisation |
 |---|---|---|---|
 | **Raw** | `socio_prod.raw` | Six tables, one row per JSON page file from S3, loaded by Snowflake with the file name and load time. | Table, loaded by Snowflake and not built by dbt |
 | **Staging** | `socio_prod.staging` | One model per raw table. Flatten the JSON, cast types, rename, trim, turn blank strings into NULL. | View |
@@ -98,6 +98,7 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 | `mart_displacement_vs_poverty` | `mdvp` | country, year | Do poorer or more unequal countries produce more displaced people? |
 | `mart_origin_country_conditions` | `mocc` | origin, asylum, year | What are conditions like in the countries people flee from? |
 | `mart_inequality_trends` | `mit` | country, indicator, year | How has inequality changed over time? |
+| `mart_data_coverage` | `mdc` | country, indicator | How complete is each indicator for each country? |
 
 ## 4. Key design decisions
 
@@ -105,7 +106,7 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 
 - **UNHCR codes are not ISO codes.** Some collide with ISO codes for a different country (for example UNHCR `CHI` is China, ISO `CHI` is the Channel Islands). The two code systems are therefore never compared. World Bank data joins on ISO3, UNHCR data joins on the UNHCR code, and the seed holds both for each country. UNHCR also reports some entities that are not countries (unknown and stateless origin). They are kept in `dim_country` with `dc_is_special` set, so UNHCR totals stay complete, and they are excluded from country comparisons.
 
-- **"Latest" means newest row per natural key.** The extractor runs daily and each extraction contains the full history, so staging holds a copy of every record for every extraction. A `latest` macro keeps the newest row per natural key, not the rows of the newest extraction day, so one failed extraction cannot make records disappear.
+- **"Latest" means newest row per natural key.** The extractor runs weekly and each extraction contains the full history, so staging holds a copy of every record for every extraction. A `latest` macro keeps the newest row per natural key, not the rows of the newest extraction day, so one failed extraction cannot make records disappear.
 
 - **Empty values are dropped after taking the latest.** If the newest extraction has no value for a record, an older value is not resurrected. The newest extraction decides.
 
@@ -119,6 +120,8 @@ The dbt documentation site shows the lineage between models (`dbt docs generate`
 
 - **Rows are matched by year, from 2000.** The World Bank extraction starts in 2000, so every analytics mart starts there too, so all rows have the same potential coverage.
 
+- **Coverage is a mart.** `mart_data_coverage` crosses every real World Bank country with every indicator and counts the years with a value between 2000 and the latest year published for that indicator. The cross join keeps countries with no data as rows with zero years, because a plain aggregate over the fact table would drop exactly the cases that show how sparse the data is. UNHCR is not included: it reports counts every year, so the reliability question applies to the survey-based indicators.
+
 - **Analytics marts are denormalised.** They carry readable names, not surrogate keys, so the dashboard needs no joins.
 
 ## 5. Data quality
@@ -131,12 +134,19 @@ Every model is tested on its keys: surrogate and natural keys are unique and not
 - **Row counts.** `dim_indicator` and `dim_population_type` are compared with their seeds.
 - **Seeds** have their own uniqueness and not-null tests.
 - **Source freshness** is a separate monitor. `dbt source freshness` warns after 30 days and errors after 90 days without a load, and it does not block `dbt build`.
+- **Custom tests.** Four singular tests in `dbt/tests/` check rules that span several models and cannot be written as a column test:
+  - `assert_no_aggregates_in_country_marts`: no World Bank aggregate (region or income group, such as `WLD`) appears in `dim_country` or in any mart's country columns.
+  - `assert_unhcr_codes_mapped_or_flagged`: every UNHCR country code that has data is either in the crosswalk to an ISO3 code or explicitly flagged as special, so a new code is surfaced instead of being silently dropped.
+  - `assert_indicators_in_plausible_range`: every value in `fct_indicator_annual` lies within a plausible range for its indicator (for example 0 to 100 for percentages), and every indicator has a range defined. The ranges are listed in the test itself.
+  - `assert_data_coverage_has_full_grid`: `mart_data_coverage` has exactly one row per real World Bank country and indicator, so a country with no data cannot disappear from the mart.
+
+  A singular test returns the rows that break the rule, so it passes when it returns no rows. In the Airflow DAG they run together in a final `data_quality` task, after all models are built.
 
 ## 6. Known limitations
 
 - **No revision tracking.** A revised value overwrites the earlier one. Staging keeps the history, and tracking revisions with SCD Type 2 is planned for a later release.
 - **Country attributes are not versioned.** `dim_country` shows current attributes only. A country that changes income group is shown with its current group for all years. Versioning is planned for a later release.
-- **Sparse indicators.** Poverty headcount and Gini exist for few country-years, and the migrant stock is published at multi-year intervals. Marts keep rows where any measure exists, so many cells are empty.
+- **Sparse indicators.** Poverty headcount and Gini exist for few country-years, and the migrant stock is published at multi-year intervals. Marts keep rows where any measure exists, so many cells are empty. `mart_data_coverage` measures how sparse each indicator is, and `mdc_years_with_data` should be read next to any chart of these indicators.
 - **Same-year matching.** `mart_displacement_vs_poverty` compares displacement and poverty of the same year only.
 - **Selection effect.** In `mart_displacement_vs_poverty`, countries without UNHCR origin figures are absent, not shown at zero, which can bias the picture toward countries that produce displaced people. The data shows association, not cause.
 - **Poverty line change.** The World Bank redefined the international poverty line in June 2025, so poverty values from different update rounds are not comparable.

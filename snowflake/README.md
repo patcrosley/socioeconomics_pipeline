@@ -40,7 +40,7 @@ Runs as `SECURITYADMIN`. Account-level.
 | `socio_transformer` | Run dbt | `svc_airflow`, `svc_dbt` |
 | `socio_reporter` | Read the marts | `svc_dashboard` |
 
-All three roles are granted to `SYSADMIN` and to the admin user. The service users are `TYPE = SERVICE` and authenticate with key pairs only. `svc_airflow`'s public key is set in the script; `svc_dbt` and `svc_dashboard` need theirs set manually (see [setup.md](../docs/setup.md#54-service-user-keys)).
+All three roles are granted to `SYSADMIN` and to the admin user. The service users are `TYPE = SERVICE` and authenticate with key pairs only. The public keys of all three are set in the script when the users are created. Because the users use `IF NOT EXISTS`, changing a key later needs an `ALTER USER` (see [setup.md](../docs/setup.md#54-service-user-keys)).
 
 ### 03_databases_schemas.sql
 
@@ -72,12 +72,13 @@ Runs as `SYSADMIN`. Per environment, in the `raw` schema.
 | Table | Content |
 | --- | --- |
 | `worldbank_indicator_values` | Indicator values by country and year |
-| `worldbank_indicators` | Indicator metadata |
 | `worldbank_countries` | Country metadata |
+| `worldbank_income_levels` | Income level codes and names |
+| `worldbank_indicator_definitions` | Indicator metadata |
 | `unhcr_population` | Displaced populations by origin and asylum country |
 | `unhcr_countries` | Country metadata |
 
-Every table has the same columns: the JSON record in `payload` (`VARIANT`), plus `_source_file`, `_source_row_number`, `_extract_dt`, `_file_last_modified` and `_loaded_at` for lineage. Tables use `IF NOT EXISTS`, so re-running the script never drops data. To change a table's structure, write an `ALTER TABLE` rather than editing the `CREATE`.
+Every table has the same columns: the JSON body of one page file in `payload` (`VARIANT`), one row per file, plus `_source_file`, `_source_row_number`, `_extract_dt`, `_file_last_modified` and `_loaded_at` for lineage. Tables use `IF NOT EXISTS`, so re-running the script never drops data. To change a table's structure, write an `ALTER TABLE` rather than editing the `CREATE`.
 
 ### 07_grants.sql
 

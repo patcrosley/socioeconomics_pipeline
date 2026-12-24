@@ -1,6 +1,6 @@
 # Setup guide
 
-This guide rebuilds the project's infrastructure from scratch: the AWS bucket and IAM roles, the Snowflake environment and the dbt project. Follow the steps in order: AWS and Snowflake depend on each other, so the setup goes back and forth between them once.
+This guide rebuilds the whole project from scratch: the AWS bucket and IAM roles, the Snowflake environment, the dbt project, the extractors, the loader, Airflow and the dashboard. Follow the steps in order: AWS and Snowflake depend on each other, so the setup goes back and forth between them once. Each component also has a README with its commands and layout, and this guide links to it.
 
 All commands are for PowerShell on Windows and are run from the repository root unless a step says otherwise.
 
@@ -13,7 +13,11 @@ All commands are for PowerShell on Windows and are run from the repository root 
 5. [Snowflake: build the environment](#5-snowflake-build-the-environment)
 6. [Link Snowflake and AWS](#6-link-snowflake-and-aws)
 7. [dbt](#7-dbt)
-8. [Troubleshooting](#8-troubleshooting)
+8. [Extract the data](#8-extract-the-data)
+9. [Load the data into Snowflake](#9-load-the-data-into-snowflake)
+10. [Airflow](#10-airflow)
+11. [Dashboard](#11-dashboard)
+12. [Troubleshooting](#12-troubleshooting)
 
 ---
 
@@ -21,11 +25,12 @@ All commands are for PowerShell on Windows and are run from the repository root 
 
 | Tool / account | Notes |
 | --- | --- |
-| Python 3.11+ | Used for `apply.py`, the extractors and dbt |
+| Python 3.11+ | Used for `apply.py`, the extractors, the loader, dbt and the dashboard |
 | Git | |
 | [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) | Configured (`aws configure`) for an identity that can create S3 buckets, IAM roles and CloudFormation stacks |
 | OpenSSL | For generating key pairs. It ships with Git for Windows (`C:\Program Files\Git\usr\bin\openssl.exe`) |
 | Snowflake account | A user with the `ACCOUNTADMIN`, `SECURITYADMIN` and `SYSADMIN` roles |
+| Docker Desktop (with WSL2) and the Astro CLI | To run Airflow in [step 10](#10-airflow) |
 
 The project uses the AWS region `ap-southeast-1`. To use a different one, change it in `infra/aws/s3_and_iam_deploy.ps1` and `.cfnlintrc`.
 
@@ -38,11 +43,11 @@ cd socioeconomics_pipeline
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 
-pip install pre-commit dbt-snowflake -r snowflake/requirements.txt
+pip install pre-commit dbt==2.0.14 -r snowflake/requirements.txt
 pre-commit install
 ```
 
-`pre-commit install` adds a Git hook that runs these linters on every commit:
+The dbt version is the one the Airflow image installs, so local and orchestrated builds behave the same. `pre-commit install` adds a Git hook that runs these linters on every commit:
 
 | Hook | Checks | Config |
 | --- | --- | --- |
@@ -61,7 +66,7 @@ pre-commit run --all-files
 Every Snowflake connection in the project uses key-pair authentication instead of passwords. You need a key pair for:
 
 - **your admin user**, which runs the setup scripts (`apply.py`)
-- **each service user** created by the setup scripts: `svc_airflow`, `svc_dbt` and `svc_dashboard`
+- **each service user** created by the setup scripts: `svc_airflow` (loading), `svc_dbt` (dbt) and `svc_dashboard` (not used in release 1.0, because the dashboard reads CSV files)
 
 Generate a key pair (repeat with a different file name for each user):
 
@@ -86,6 +91,8 @@ ALTER USER <your_admin_user> SET RSA_PUBLIC_KEY = 'MIIBIjANBgkq...';
 ```
 
 Private keys (`*.p8`) and `.pem` files are listed in `.gitignore`. Keep them outside the repository anyway.
+
+For Airflow ([step 10](#10-airflow)), store the private key of `svc_airflow` alone in `%USERPROFILE%\.snowflake\airflow` and the private key of `svc_dbt` alone in `%USERPROFILE%\.snowflake\dbt`. Each folder holds one key, so a container can only see the key it needs.
 
 ## 4. AWS: deploy the bucket and IAM roles
 
@@ -123,6 +130,16 @@ aws cloudformation describe-stacks `
 
 > The dev and prod Snowflake databases both read from this one bucket. There is no separate prod stack.
 
+### 4.1 Credentials for the extractors
+
+The extractors run as an IAM user that can only write to the bucket. In the AWS console (or with the CLI), create a user such as `socio-extractor`, attach the stack's `ExtractorWritePolicy` (the ARN is the `ExtractorWritePolicyArn` output) and create an access key for it. Save the key in a named profile:
+
+```powershell
+aws configure --profile socio-extractor
+```
+
+The key then lives only in `~/.aws/credentials`, outside the repository. Airflow reads the same profile ([step 10](#10-airflow)).
+
 ## 5. Snowflake: build the environment
 
 The setup is a set of numbered SQL scripts in `snowflake/`. `apply.py` renders them with Jinja and runs them in order against either `dev` or `prod`.
@@ -143,13 +160,12 @@ Fill in `.env`:
 | `SNOWFLAKE_PRIVATE_KEY_PATH` | Path to the admin user's `rsa_key.p8` |
 | `SNOWFLAKE_PRIVATE_KEY_PASSPHRASE` | Its passphrase, or empty |
 | `RAW_BUCKET` | `BucketName` from the stack outputs |
-| `SVC_*_PUBLIC_KEY` | Public keys of the service users |
 
 Before the first run, check the values that are still hardcoded in the scripts:
 
 | Script | Value | Set to |
 | --- | --- | --- |
-| `02_roles_and_users.sql` | `RSA_PUBLIC_KEY` of `svc_airflow` | Your `svc_airflow` public key |
+| `02_roles_and_users.sql` | `RSA_PUBLIC_KEY` of `svc_airflow`, `svc_dbt` and `svc_dashboard` | The public key of each service user from [step 3](#3-key-pair-authentication) |
 | `02_roles_and_users.sql` | `GRANT ROLE ... TO USER admin` | Your admin user's name |
 | `04_storage_integration.sql` | `STORAGE_AWS_ROLE_ARN` and `STORAGE_ALLOWED_LOCATIONS` | `SnowflakeReadRoleArn` and your bucket name |
 | `05_stages_and_file_formats.sql` | Stage `URL`s | Your bucket name |
@@ -173,25 +189,24 @@ The scripts are idempotent (`CREATE ... IF NOT EXISTS`, `CREATE OR REPLACE` for 
 | `03_databases_schemas.sql` | `SYSADMIN` | Database `socio_<env>` (transient for dev) with schemas `raw`, `staging`, `intermediate`, `marts` |
 | `04_storage_integration.sql` | `ACCOUNTADMIN` | Storage integration `socio_sf_s3` |
 | `05_stages_and_file_formats.sql` | `SYSADMIN` | JSON file format and external stages `s3_worldbank_stage`, `s3_unhcr_stage` in `raw` |
-| `06_raw_tables.sql` | `SYSADMIN` | Raw tables for World Bank (indicator values, countries, indicators) and UNHCR (population, countries) |
+| `06_raw_tables.sql` | `SYSADMIN` | Six raw tables: World Bank (indicator values, countries, income levels, indicator definitions) and UNHCR (population, countries) |
 | `07_grants.sql` | `SYSADMIN` | Warehouse, database, schema and table grants for the three roles |
 
 Roles and their access:
 
 | Role | Used by | Access |
 | --- | --- | --- |
-| `socio_loader` | `svc_airflow` | Insert into and select from `raw` |
+| `socio_loader` | `svc_airflow` (orchestrated loads), your admin user (manual loads) | Insert into and select from `raw` |
 | `socio_transformer` | `svc_dbt`, `svc_airflow` | Read `raw`; create tables and views in `staging`, `intermediate`, `marts` |
-| `socio_reporter` | `svc_dashboard` | Read `marts` |
+| `socio_reporter` | `svc_dashboard` | Read `marts`. Not used in release 1.0 |
 
 ### 5.4 Service user keys
 
-`svc_dbt` and `svc_dashboard` are created without a public key. Assign their keys once:
+`02_roles_and_users.sql` sets the public key of all three service users when it creates them ([step 5.1](#51-configure)). The users are created with `IF NOT EXISTS`, so editing a key in the script later does not change a user that already exists. To replace a key, set it directly and update the script to match:
 
 ```sql
 USE ROLE securityadmin;
 ALTER USER svc_dbt SET RSA_PUBLIC_KEY = 'MIIBIjANBgkq...';
-ALTER USER svc_dashboard SET RSA_PUBLIC_KEY = 'MIIBIjANBgkq...';
 ```
 
 ## 6. Link Snowflake and AWS
@@ -221,13 +236,13 @@ The storage integration created in step 5 has its own AWS IAM user and external 
    LIST @socio_dev.raw.s3_unhcr_stage;
    ```
 
-   An empty result is fine before any data has been extracted. An access error means the trust policy doesn't match; see [Troubleshooting](#8-troubleshooting).
+   An empty result is fine before any data has been extracted. An access error means the trust policy doesn't match; see [Troubleshooting](#12-troubleshooting).
 
 The IAM user and external ID stay the same as long as the integration exists. If you drop and re-create `socio_sf_s3` (`CREATE OR REPLACE`), repeat this step.
 
 ## 7. dbt
 
-The dbt project lives in `dbt/`. Its profile is called `socioeconomic` and is kept outside the repository in `~/.dbt/profiles.yml`.
+The dbt project lives in `dbt/`. Its profile is called `socioeconomic` and is defined in `dbt/profiles.yml`, which reads everything from environment variables, so it holds no credentials and is committed.
 
 ### 7.1 Configure
 
@@ -244,40 +259,9 @@ copy .env.example .env
 | `DBT_PRIVATE_KEY_PASSPHRASE` | Its passphrase, or empty |
 | `DBT_SCHEMA` | Your dev schema, e.g. `dbt_<yourname>` (defaults to `dbt_dev`) |
 
-### 7.2 Profile
+The `dev` target builds into your own schema in `socio_dev` and reads the production raw tables, so the raw layer exists only once. The `prod` target builds into `socio_prod` and is meant to be run by Airflow.
 
-Create `~/.dbt/profiles.yml`:
-
-```yaml
-socioeconomic:
-  target: dev
-  outputs:
-    dev:
-      type: snowflake
-      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
-      user: "{{ env_var('DBT_USER') }}"
-      private_key_path: "{{ env_var('DBT_PRIVATE_KEY_PATH') }}"
-      private_key_passphrase: "{{ env_var('DBT_PRIVATE_KEY_PASSPHRASE', '') }}"
-      role: socio_transformer
-      warehouse: socio_wh
-      database: socio_dev
-      schema: "{{ env_var('DBT_SCHEMA', 'dbt_dev') }}"
-      threads: 4
-
-    prod:
-      type: snowflake
-      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
-      user: "{{ env_var('DBT_USER') }}"
-      private_key_path: "{{ env_var('DBT_PRIVATE_KEY_PATH') }}"
-      private_key_passphrase: "{{ env_var('DBT_PRIVATE_KEY_PASSPHRASE', '') }}"
-      role: socio_transformer
-      warehouse: socio_wh
-      database: socio_prod
-      schema: staging
-      threads: 4
-```
-
-### 7.3 Run
+### 7.2 Run
 
 `load_env.ps1` loads `dbt/.env` into the current PowerShell session, so run it again in every new terminal:
 
@@ -287,24 +271,80 @@ dbt deps      # installs dbt_utils
 dbt debug     # checks the profile and the connection
 ```
 
+The first build needs the data from [steps 8 and 9](#8-extract-the-data). Then:
+
+```powershell
+dbt seed --target dev
+dbt build --target dev
+```
+
 Models are organised in layers. `dbt_project.yml` sets their materialisation and schema:
 
-| Folder | Materialised as | Schema |
+| Folder | Materialised as | Schema in prod |
 | --- | --- | --- |
 | `models/staging` | view | `staging` |
-| `models/intermediate` | view | `intermediate` |
+| `models/intermediate` | table | `intermediate` |
 | `models/marts` | table | `marts` |
 
-## 8. Troubleshooting
+Seeds go to the `staging` schema. The commands and the layout are described in [`dbt/README.md`](../dbt/README.md), and the design in [`transformation.md`](transformation.md).
 
-| Symptom | Cause and fix |
-| --- | --- |
-| `apply.py` fails with `KeyError: 'SNOWFLAKE_...'` | A variable is missing from `snowflake/.env` |
-| `jinja2.exceptions.UndefinedError` | A script uses a `{{ variable }}` that is neither in `.env` nor supplied by `apply.py` (`db`, `env`) |
-| `JWT token is invalid` | The public key assigned to the user doesn't match the private key, or it was pasted with the BEGIN/END lines or line breaks. Compare with `DESC USER <user>` (`RSA_PUBLIC_KEY_FP`) |
-| `Insufficient privileges` while running a script | Your admin user lacks one of `ACCOUNTADMIN`, `SECURITYADMIN`, `SYSADMIN` |
-| `LIST @stage` returns `Access Denied` or `Error assuming AWS_ROLE` | The IAM role's trust policy doesn't match the integration. Repeat [step 6](#6-link-snowflake-and-aws), and check that the stage URLs are inside `STORAGE_ALLOWED_LOCATIONS` |
-| `CloudFormation deploy failed` with `No changes to deploy` | Nothing changed in the template or parameters. This is not an error |
-| `dbt debug` cannot find the profile | `~/.dbt/profiles.yml` is missing, or the profile name isn't `socioeconomic` |
-| `dbt debug` complains about `env_var` | `load_env.ps1` wasn't run in the current terminal |
-| sqlfluff fails on a Jinja variable | Add a lint-only value for it under `[sqlfluff:templater:jinja:context]` in `.sqlfluff` |
+## 8. Extract the data
+
+The extractors call the World Bank and UNHCR APIs and write gzipped JSON to the raw bucket. From the repository root, inside the virtual environment:
+
+```powershell
+pip install -e "extractors[dev]"
+copy .env.example .env      # set RAW_BUCKET to the BucketName output
+$env:AWS_PROFILE = "socio-extractor"
+socio-extract
+socio-extract-unhcr
+```
+
+Each command prints a summary line and exits with `1` if anything failed. The install has to be editable, because the extractors find `config/` relative to their source folder. See [`extractors/README.md`](../extractors/README.md) for the options.
+
+## 9. Load the data into Snowflake
+
+The raw tables of the production database receive the new files with `COPY INTO`. Build the production environment first (`python apply.py prod` in [step 5](#52-run)), then, from the repository root:
+
+```powershell
+python snowflake/load/copy_raw.py
+```
+
+A manual load runs as your admin user. The script reads the `SNOWFLAKE_*` variables from `snowflake/.env` (the same file `apply.py` uses in [step 5.1](#51-configure)), switches to the `socio_loader` role and prints how many files each table loaded. Your admin user holds `socio_loader` through the `GRANT ROLE ... TO USER` lines in `02_roles_and_users.sql`. Variables already set in the session take precedence over the file.
+
+Running it again loads 0 files, because Snowflake skips files it has already loaded.
+
+When Airflow runs the load ([step 10](#10-airflow)), the same script runs as `svc_airflow`. `snowflake/.env` is not mounted into the containers, so the connection comes from `airflow/.env` instead.
+
+## 10. Airflow
+
+Airflow runs the whole chain (extract, load, dbt build) with four DAGs, started by the Astro CLI in Docker. Run from `airflow/`:
+
+1. Put the credentials in your home folder, outside the repository: the `socio-extractor` profile in `%USERPROFILE%\.aws` ([step 4.1](#41-credentials-for-the-extractors)), and the two key folders from [step 3](#3-key-pair-authentication).
+2. Create the settings file and fill in your values. It is never committed:
+
+   ```powershell
+   cd airflow
+   copy .env.example .env
+   ```
+
+3. Start Airflow, which builds the image on the first run:
+
+   ```powershell
+   astro dev start
+   ```
+
+4. Open http://localhost:8080, unpause the four DAGs and trigger `ingest_worldbank` and `ingest_unhcr`. The load and the dbt build start by themselves when their input data has been updated.
+
+The DAGs, the schedule and the design decisions are in [`orchestration.md`](orchestration.md), and the commands and mounts in [`airflow/`](../airflow).
+
+## 11. Dashboard
+
+The dashboard reads two CSV files in `dashboard/data/`, so it needs no Snowflake connection:
+
+```powershell
+pip install -r dashboard/requirements.txt
+streamlit run dashboard/app.py
+```
+
+To refresh the data, download the two marts as CSV from Snowflake with the queries in [`dashboard/`](../dashboard). The design is described in [`dashboard.md`](dashboard.md).
